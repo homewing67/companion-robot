@@ -16,8 +16,9 @@ export default async function handler(req, res) {
   "reply": "your spoken answer",
   "action": one of ["happy", "surprised", "spin", "nod", "dance"]`;
 
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const models = ["gemini-2.5-flash", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
   const host = ["generativelanguage", "googleapis", "com"].join(".");
+  let lastError = "";
 
   for (const model of models) {
     try {
@@ -27,10 +28,7 @@ export default async function handler(req, res) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: `${systemInstruction}\n\nQuestion: ${prompt}` }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            thinkingConfig: { thinkingBudget: 0 }
-          }
+          generationConfig: { responseMimeType: "application/json" }
         })
       });
 
@@ -38,11 +36,14 @@ export default async function handler(req, res) {
       if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
         return res.status(200).json(JSON.parse(data.candidates[0].content.parts[0].text));
       }
-    } catch (err) {}
+      lastError = data.error?.message || "Busy";
+    } catch (err) {
+      lastError = err.message;
+    }
   }
 
   return res.status(200).json({
-    reply: "Please ask me one more time!",
+    reply: "Error: " + lastError,
     action: "surprised"
   });
 }
