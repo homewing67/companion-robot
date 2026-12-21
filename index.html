@@ -40,7 +40,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 <body>
 <div id="screen">
   <div class="header">
-    <div><span class="title">HOMEWING</span><span id="status">V2 READY</span></div>
+    <div><span class="title">HOMEWING</span><span id="status">V4 READY</span></div>
     <div class="btns"><button id="keyBtn" class="top-btn" type="button">API Key</button><button id="connectBtn" class="top-btn" type="button">Connect Bot</button></div>
   </div>
   <div class="main">
@@ -56,83 +56,32 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   </div>
 </div>
 <script>
-let bleChar = null, isListening = false, chosenVoice = null, activeModel = null;
-const SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-const statusEl = document.getElementById("status"), orb = document.getElementById("orb"), pill = document.getElementById("pill"), connectBtn = document.getElementById("connectBtn"), keyBtn = document.getElementById("keyBtn");
-const HOST = ["generativelanguage", "googleapis", "com"].join(".");
-
-function getKey() {
-  let k = localStorage.getItem("hw_key") || "";
-  if (!k) { k = prompt("Paste your Gemini API key (starts with AIza...):") || ""; if (k.trim()) localStorage.setItem("hw_key", k.trim()); }
-  if (localStorage.getItem("hw_key")) keyBtn.className = "top-btn ok";
-  return (localStorage.getItem("hw_key") || "").trim();
-}
-keyBtn.onclick = () => {
-  const k = prompt("Paste your Gemini API key:", localStorage.getItem("hw_key") || "");
-  if (k !== null && k.trim()) { localStorage.setItem("hw_key", k.trim()); keyBtn.className = "top-btn ok"; activeModel = null; }
-};
-if (localStorage.getItem("hw_key")) keyBtn.className = "top-btn ok";
-
-function pickVoice() {
-  const v = window.speechSynthesis.getVoices() || [];
-  chosenVoice = v.find(x => /google us english|google uk english female|samantha|aria|jenny/i.test(x.name)) || v.find(x => /en/i.test(x.lang)) || v.item(0) || null;
-}
-window.speechSynthesis.onvoiceschanged = pickVoice; pickVoice();
-
-const setMode = (m, p, s) => { orb.className = m; pill.textContent = p; statusEl.textContent = s; };
+let bleChar = null, busy = false, voice = null, model = null;
+const SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8", HOST = ["generativelanguage", "googleapis", "com"].join(".");
+const st = document.getElementById("status"), orb = document.getElementById("orb"), pill = document.getElementById("pill"), cb = document.getElementById("connectBtn"), kb = document.getElementById("keyBtn");
+const getKey = () => { let k = localStorage.getItem("hw_key") || ""; if (!k) { k = prompt("Paste Gemini API key (AIza...):") || ""; if (k.trim()) localStorage.setItem("hw_key", k.trim()); } if (localStorage.getItem("hw_key")) kb.className = "top-btn ok"; return (localStorage.getItem("hw_key") || "").trim(); };
+kb.onclick = () => { const k = prompt("Paste Gemini API key:", localStorage.getItem("hw_key") || ""); if (k && k.trim()) { localStorage.setItem("hw_key", k.trim()); kb.className = "top-btn ok"; model = null; } };
+if (localStorage.getItem("hw_key")) kb.className = "top-btn ok";
+const pickVoice = () => { const v = speechSynthesis.getVoices() || []; voice = v.find(x => /google us english|google uk english female|samantha|aria|jenny/i.test(x.name)) || v.find(x => /en/i.test(x.lang)) || v.item(0) || null; };
+speechSynthesis.onvoiceschanged = pickVoice; pickVoice();
+const setUI = (m, p, s) => { orb.className = m; pill.textContent = p; statusEl.textContent = s; };
 const sendBot = c => { if (bleChar) bleChar.writeValue(new TextEncoder().encode(c)).catch(() => {}); };
-
-connectBtn.onclick = async () => {
-  try {
-    statusEl.textContent = "SCANNING...";
-    const d = await navigator.bluetooth.requestDevice({ filters: [{ name: "CompanionBot" }], optionalServices: [SVC] });
-    const g = await d.gatt.connect();
-    bleChar = await (await g.getPrimaryService(SVC)).getCharacteristic(CHR);
-    connectBtn.textContent = "Connected ●"; connectBtn.className = "top-btn ok"; statusEl.textContent = "LINKED";
-  } catch (e) { statusEl.textContent = "V2 READY"; }
-};
-
-document.querySelectorAll(".move").forEach(btn => {
-  const cmd = btn.getAttribute("data-cmd");
-  btn.onpointerdown = e => { e.preventDefault(); sendBot(cmd); };
-  btn.onpointerup = btn.onpointerleave = e => { e.preventDefault(); if (cmd !== "stop") sendBot("stop"); };
-});
-
-const cleanSpeech = s => s.replace(/\[MOOD:[^\]]+\]/gi, "").replace(/\$/g, "").replace(/\^2/g, " squared").replace(/\^3/g, " cubed").replace(/\^/g, " to the power of ").replace(/\+/g, " plus ").replace(/=/g, " equals ").replace(/[*#_`\\{}|<>]/g, "").replace(/\s+/g, " ").trim();
-
-function speakOut(text) {
-  window.speechSynthesis.cancel();
-  if (!chosenVoice) pickVoice();
-  setTimeout(() => {
-    const u = new SpeechSynthesisUtterance(text);
-    if (chosenVoice) u.voice = chosenVoice;
-    u.pitch = 1.05; u.rate = 1.0;
-    const safe = setTimeout(() => setMode("", "Tap to Talk", "V2 READY"), Math.max(4000, text.length * 85));
-    u.onend = u.onerror = () => { clearTimeout(safe); setMode("", "Tap to Talk", "V2 READY"); };
-    window.speechSynthesis.speak(u);
-  }, 120);
-}
-
-async function askGeminiDirect(question) {
-  const key = getKey();
-  if (!key) return { reply: "Please tap API Key at the top and paste your Gemini key.", action: "surprised" };
+cb.onclick = async () => { try { st.textContent = "SCANNING..."; const d = await navigator.bluetooth.requestDevice({ filters: [{ name: "CompanionBot" }], optionalServices: [SVC] }); bleChar = await (await (await d.gatt.connect()).getPrimaryService(SVC)).getCharacteristic(CHR); cb.textContent = "Connected ●"; cb.className = "top-btn ok"; st.textContent = "LINKED"; } catch (e) { st.textContent = "V4 READY"; } };
+document.querySelectorAll(".move").forEach(b => { const c = b.dataset.cmd; b.onpointerdown = e => { e.preventDefault(); sendBot(c); }; b.onpointerup = b.onpointerleave = e => { e.preventDefault(); if (c !== "stop") sendBot("stop"); }; });
+const clean = s => s.replace(/\[MOOD:[^\]]+\]/gi, "").replace(/\$/g, "").replace(/\^2/g, " squared").replace(/\^3/g, " cubed").replace(/\^/g, " to the power of ").replace(/\+/g, " plus ").replace(/=/g, " equals ").replace(/[*#_`\\{}|<>]/g, "").replace(/\s+/g, " ").trim();
+const speak = txt => { speechSynthesis.cancel(); if (!voice) pickVoice(); setTimeout(() => { const u = new SpeechSynthesisUtterance(txt); if (voice) u.voice = voice; u.pitch = 1.05; const t = setTimeout(() => setUI("", "Tap to Talk", "V4 READY"), Math.max(4000, txt.length * 85)); u.onend = u.onerror = () => { clearTimeout(t); setUI("", "Tap to Talk", "V4 READY"); }; speechSynthesis.speak(u); }, 120); };
+async function ask(q) {
+  const key = getKey(); if (!key) return { reply: "Tap API Key at top first.", action: "surprised" };
   const sys = "You are Homewing, a friendly physical AI companion robot at a school science fair. Answer in 1 to 2 short spoken sentences. NEVER use dollar signs, carets, asterisks, or math symbols; write math in plain words like a squared plus b squared equals c squared. Start with [MOOD:happy] or [MOOD:surprised] or [MOOD:spin] or [MOOD:nod] or [MOOD:dance] followed by your answer.";
-  if (!activeModel) {
-    const lr = await fetch(`https://${HOST}/v1beta/models?key=${key}`);
-    const ld = await lr.json();
-    const list = (ld.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && m.name.includes("flash") && !/image|audio|tts|thinking/.test(m.name)).map(m => m.name);
-    activeModel = list.find(n => n.includes("lite")) || list.find(n => !n.includes("preview")) || list.shift();
-  }
-  if (!activeModel) return { reply: "Invalid API key.", action: "surprised" };
-  const r = await fetch(`https://${HOST}/v1beta/${activeModel}:generateContent?key=${key}`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contents: [{ parts: [{ text: `${sys}\n\nQuestion: ${question}` }] }], generationConfig: { maxOutputTokens: 500, temperature: 0.5 } })
-  });
-  const d = await r.json();
-  const first = Array.isArray(d.candidates) ? d.candidates.shift() : null;
-  const parts = first?.content?.parts;
+  if (!model) { const ld = await (await fetch(`https://${HOST}/v1beta/models?key=${key}`)).json(); const list = (ld.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && m.name.includes("flash") && !/image|audio|tts|thinking/.test(m.name)).map(m => m.name); model = list.find(n => n.includes("lite")) || list.find(n => !n.includes("preview")) || list.shift(); }
+  if (!model) return { reply: "Invalid API key.", action: "surprised" };
+  const r = await fetch(`https://${HOST}/v1beta/${model}:generateContent?key=${key}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: `${sys}\n\nQuestion: ${q}` }] }], generationConfig: { maxOutputTokens: 500, temperature: 0.5 } }) });
+  const d = await r.json(); const first = Array.isArray(d.candidates) ? d.candidates.shift() : null; const parts = first?.content?.parts;
   const raw = Array.isArray(parts) ? parts.map(p => p.text || "").join(" ").trim() : "";
-  if (r.ok && raw) {
-    const m = raw.match(/\[MOOD:(happy|surprised|spin|nod|dance)\]/i);
-    return { reply: cleanSpeech(raw), action: m ? m.pop().toLowerCase() : "happy" };
-  }
+  if (r.ok && raw) { const m = raw.match(/\[MOOD:(happy|surprised|spin|nod|dance)\]/i); return { reply: clean(raw), action: m ? m.pop().toLowerCase() : "happy" }; }
+  model = null; return { reply: d.error?.message || "Please ask again.", action: "surprised" };
+}
+function startTalk(e) {
+  if (e) e.stopPropagation(); if (busy || !getKey()) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return alert("Open in Chrome.");
+  speechSynthesis.cancel(); const rec = new SR(); rec.lang = "en-US"; busy = true; setUI("listening", "Listening...", "LISTENING");
