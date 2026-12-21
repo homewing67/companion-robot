@@ -17,12 +17,12 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 #connectBtn.ok { background: rgba(16,185,129,0.18); color: #34d399; border-color: rgba(52,211,153,0.5); }
 .main { flex: 1; display: flex; align-items: center; justify-content: space-around; }
 .orb-area { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-#orb { width: 155px; height: 155px; border-radius: 50%; border: none; background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124 100%); box-shadow: 0 0 45px rgba(56,189,248,0.4), inset 0 0 18px rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; animation: breathe 3.2s ease-in-out infinite; transition: box-shadow 0.3s ease; }
+#orb { width: 155px; height: 155px; border-radius: 50%; border: none; background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124 100%); box-shadow: 0 0 45px rgba(56,189,248,0.4), inset 0 0 18px rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; animation: breathe 3.2s ease-in-out infinite; }
 #orb.listening { background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22 100%); box-shadow: 0 0 60px rgba(16,185,129,0.75), inset 0 0 22px rgba(255,255,255,0.35); animation: pulse 0.9s ease-in-out infinite; }
 #orb.thinking { background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b 100%); box-shadow: 0 0 60px rgba(168,85,247,0.75), inset 0 0 22px rgba(255,255,255,0.3); animation: pulse 1.2s ease-in-out infinite; }
 #orb.speaking { background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49 100%); box-shadow: 0 0 70px rgba(34,211,238,0.9), inset 0 0 25px rgba(255,255,255,0.45); animation: pulse 0.55s ease-in-out infinite; }
 .wave { display: flex; align-items: center; gap: 6px; height: 44px; pointer-events: none; }
-.bar { width: 6px; height: 14px; border-radius: 6px; background: rgba(255,255,255,0.92); transition: height 0.2s ease; }
+.bar { width: 6px; height: 14px; border-radius: 6px; background: rgba(255,255,255,0.92); pointer-events: none; }
 .bar:nth-child(2) { height: 24px; } .bar:nth-child(3) { height: 34px; } .bar:nth-child(4) { height: 22px; }
 #orb.listening .bar { animation: wave 0.42s ease-in-out infinite alternate; }
 #orb.speaking .bar { animation: wave 0.32s ease-in-out infinite alternate; }
@@ -45,9 +45,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   </div>
   <div class="main">
     <div class="orb-area">
-      <button id="orb" type="button" aria-label="Speak to Homewing">
-        <div class="wave"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
-      </button>
+      <button id="orb" type="button"><div class="wave"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div></button>
       <button id="pill" type="button">Tap to Talk</button>
     </div>
     <div class="dpad">
@@ -58,7 +56,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   </div>
 </div>
 <script>
-var bleChar = null, SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+var bleChar = null, isListening = false;
+var SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 var statusEl = document.getElementById("status"), orb = document.getElementById("orb"), pill = document.getElementById("pill"), connectBtn = document.getElementById("connectBtn");
 function setMode(m, pText, sText) { orb.className = m; pill.textContent = pText; statusEl.textContent = sText; }
 function sendBot(c) { if (bleChar) bleChar.writeValue(new TextEncoder().encode(c)).catch(function(){}); }
@@ -76,28 +75,34 @@ document.querySelectorAll(".move").forEach(function(btn) {
 });
 function speakOut(text) {
   window.speechSynthesis.cancel();
-  var u = new SpeechSynthesisUtterance(text); u.pitch = 1.1; u.rate = 1.03;
-  var safe = setTimeout(function() { setMode("", "Tap to Talk", "READY"); }, Math.max(3000, text.length * 80));
-  u.onend = u.onerror = function() { clearTimeout(safe); setMode("", "Tap to Talk", "READY"); };
-  window.speechSynthesis.speak(u);
+  setTimeout(function() {
+    var u = new SpeechSynthesisUtterance(text); u.pitch = 1.05; u.rate = 1.0;
+    var safe = setTimeout(function() { setMode("", "Tap to Talk", "READY"); }, Math.max(4000, text.length * 85));
+    u.onend = u.onerror = function() { clearTimeout(safe); setMode("", "Tap to Talk", "READY"); };
+    window.speechSynthesis.speak(u);
+  }, 150);
 }
-function startTalk() {
+function startTalk(e) {
+  if (e) e.stopPropagation();
+  if (isListening) return;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return alert("Please open in Google Chrome.");
   window.speechSynthesis.cancel();
   var rec = new SR(); rec.lang = "en-US"; rec.interimResults = false;
+  isListening = true;
   setMode("listening", "Listening...", "LISTENING");
   rec.onresult = function(ev) {
+    isListening = false;
     var said = ev.results.item(0).item(0).transcript;
     setMode("thinking", "Thinking...", "THINKING");
     fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: said }) })
       .then(function(r) { return r.json(); })
       .then(function(d) { sendBot(d.action || "happy"); setMode("speaking", "Speaking...", (d.action || "HAPPY").toUpperCase()); speakOut(d.reply || "I am Homewing!"); })
-      .catch(function() { setMode("speaking", "Speaking...", "RETRY"); speakOut("Network hiccup, please tap and ask again."); });
+      .catch(function() { setMode("speaking", "Speaking...", "RETRY"); speakOut("Please ask me again."); });
   };
-  rec.onerror = function() { setMode("", "Tap to Talk", "READY"); };
-  rec.onend = function() { if (orb.className === "listening") setMode("", "Tap to Talk", "READY"); };
-  try { rec.start(); } catch (e) { setMode("", "Tap to Talk", "READY"); }
+  rec.onerror = function() { isListening = false; setMode("", "Tap to Talk", "READY"); };
+  rec.onend = function() { isListening = false; if (orb.className === "listening") setMode("", "Tap to Talk", "READY"); };
+  try { rec.start(); } catch (err) { isListening = false; setMode("", "Tap to Talk", "READY"); }
 }
 orb.onclick = startTalk;
 pill.onclick = startTalk;
