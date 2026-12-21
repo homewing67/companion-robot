@@ -7,23 +7,41 @@
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
-      height: 100dvh;
-      width: 100vw;
       margin: 0;
       padding: 0;
+      width: 100vw;
+      height: 100dvh;
       overflow: hidden;
       font-family: 'Segoe UI', system-ui, sans-serif;
-      background: radial-gradient(circle at center, #131c31 0%, #060911 100%);
+      background: #060911;
       color: #f8fafc;
     }
-    body {
+
+    /* Main App Container: Always Landscape ("Sleeping") */
+    .app {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: radial-gradient(circle at center, #131c31 0%, #060911 100%);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 12px 24px 16px;
+      padding: 14px 24px 18px;
     }
 
-    /* Top Slim Bar */
+    /* If phone is held upright, force 90-degree sleeping orientation automatically */
+    @media screen and (orientation: portrait) {
+      .app {
+        width: 100dvh;
+        height: 100vw;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(90deg);
+      }
+    }
+
     .top-bar {
       width: 100%;
       display: flex;
@@ -35,21 +53,21 @@
     .brand-title { font-size: 19px; font-weight: 800; letter-spacing: 2px; color: #38bdf8; }
     #status { font-size: 12px; color: #94a3b8; letter-spacing: 0.8px; }
     #connectBtn {
-      background: rgba(37, 99, 235, 0.2);
+      background: rgba(37, 99, 235, 0.25);
       color: #60a5fa;
-      border: 1px solid rgba(96, 165, 250, 0.45);
-      padding: 7px 14px;
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      padding: 8px 16px;
       border-radius: 20px;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 13px;
+      cursor: pointer;
     }
     #connectBtn.connected {
-      background: rgba(16, 185, 129, 0.2);
+      background: rgba(16, 185, 129, 0.25);
       color: #34d399;
-      border-color: rgba(52, 211, 153, 0.5);
+      border-color: rgba(52, 211, 153, 0.6);
     }
 
-    /* Side-by-Side Landscape Main Stage */
     .stage {
       flex: 1;
       width: 100%;
@@ -60,22 +78,23 @@
       gap: 20px;
     }
 
-    /* Left: AI Core Orb */
     .core-wrapper {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 230px;
-      height: 230px;
+      width: 220px;
+      height: 220px;
     }
     .ring { position: absolute; border-radius: 50%; border: 2px solid rgba(56, 189, 248, 0.25); pointer-events: none; }
-    .ring-1 { width: 200px; height: 200px; animation: spinSlow 12s linear infinite; border-top-color: #38bdf8; }
-    .ring-2 { width: 226px; height: 226px; animation: spinReverse 18s linear infinite; border-bottom-color: #818cf8; border-style: dashed; }
+    .ring-1 { width: 195px; height: 195px; animation: spinSlow 12s linear infinite; border-top-color: #38bdf8; }
+    .ring-2 { width: 220px; height: 220px; animation: spinReverse 18s linear infinite; border-bottom-color: #818cf8; border-style: dashed; }
+
     #talkBtn {
       position: relative;
-      width: 170px;
-      height: 170px;
+      z-index: 5;
+      width: 165px;
+      height: 165px;
       border-radius: 50%;
       border: none;
       background: radial-gradient(circle at 30% 30%, #38bdf8, #1d4ed8 70%, #0f172a 100%);
@@ -89,6 +108,7 @@
       animation: breathe 3.5s ease-in-out infinite;
     }
     #talkBtn:active { transform: scale(0.94); }
+
     body.listening #talkBtn {
       background: radial-gradient(circle at 30% 30%, #34d399, #059669 75%, #064e3b 100%);
       box-shadow: 0 0 55px rgba(52, 211, 153, 0.75), inset 0 0 25px rgba(255, 255, 255, 0.4);
@@ -104,29 +124,31 @@
       box-shadow: 0 0 65px rgba(34, 211, 238, 0.9), inset 0 0 25px rgba(255, 255, 255, 0.5);
       animation: speakWave 0.45s ease-in-out infinite alternate;
     }
-    .bars { display: flex; align-items: center; gap: 5px; height: 34px; margin-bottom: 8px; }
+
+    .bars { display: flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; pointer-events: none; }
     .bar { width: 5px; height: 12px; background: #ffffff; border-radius: 4px; }
     body.listening .bar, body.speaking .bar { animation: eq 0.5s ease-in-out infinite alternate; }
     body.thinking .bar { animation: eq 0.8s ease-in-out infinite alternate; }
-    .bar:nth-child(2) { animation-delay: 0.1s; height: 22px; }
-    .bar:nth-child(3) { animation-delay: 0.2s; height: 30px; }
-    .bar:nth-child(4) { animation-delay: 0.15s; height: 20px; }
+    .bar:nth-child(2) { animation-delay: 0.1s; height: 20px; }
+    .bar:nth-child(3) { animation-delay: 0.2s; height: 28px; }
+    .bar:nth-child(4) { animation-delay: 0.15s; height: 18px; }
     .bar:nth-child(5) { animation-delay: 0.05s; height: 14px; }
-    .orb-label { font-size: 12px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; }
+    .orb-label { font-size: 12px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; pointer-events: none; }
 
-    /* Right: Landscape D-Pad */
     .dpad {
       display: grid;
-      grid-template-columns: repeat(3, 74px);
-      grid-template-rows: repeat(3, 58px);
+      grid-template-columns: repeat(3, 72px);
+      grid-template-rows: repeat(3, 56px);
       gap: 8px;
+      z-index: 5;
     }
     .drive-btn {
-      background: rgba(30, 41, 59, 0.75);
+      background: rgba(30, 41, 59, 0.8);
       color: #cbd5e1;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 16px;
       font-size: 20px;
+      cursor: pointer;
     }
     .drive-btn:active { background: #38bdf8; color: #060911; box-shadow: 0 0 18px rgba(56, 189, 248, 0.6); }
     .empty { visibility: hidden; }
@@ -136,40 +158,42 @@
     @keyframes speakWave { 0% { transform: scale(1); } 100% { transform: scale(1.08); } }
     @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes spinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
-    @keyframes eq { 0% { height: 8px; } 100% { height: 32px; } }
+    @keyframes eq { 0% { height: 8px; } 100% { height: 30px; } }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <div class="brand">
-      <span class="brand-title">HOMEWING</span>
-      <span id="status">AI COMPANION • READY</span>
-    </div>
-    <button id="connectBtn">Connect Bot</button>
-  </div>
-
-  <div class="stage">
-    <div class="core-wrapper">
-      <div class="ring ring-1"></div>
-      <div class="ring ring-2"></div>
-      <button id="talkBtn">
-        <div class="bars">
-          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
-        </div>
-        <span class="orb-label" id="orbLabel">Tap to Speak</span>
-      </button>
+  <div class="app">
+    <div class="top-bar">
+      <div class="brand">
+        <span class="brand-title">HOMEWING</span>
+        <span id="status">AI COMPANION • READY</span>
+      </div>
+      <button id="connectBtn">Connect Bot</button>
     </div>
 
-    <div class="dpad">
-      <div class="empty"></div>
-      <button class="drive-btn" data-cmd="forward">▲</button>
-      <div class="empty"></div>
-      <button class="drive-btn" data-cmd="left">◀</button>
-      <button class="drive-btn" data-cmd="stop">■</button>
-      <button class="drive-btn" data-cmd="right">▶</button>
-      <div class="empty"></div>
-      <button class="drive-btn" data-cmd="backward">▼</button>
-      <div class="empty"></div>
+    <div class="stage">
+      <div class="core-wrapper">
+        <div class="ring ring-1"></div>
+        <div class="ring ring-2"></div>
+        <button id="talkBtn">
+          <div class="bars">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          </div>
+          <span class="orb-label" id="orbLabel">Tap to Speak</span>
+        </button>
+      </div>
+
+      <div class="dpad">
+        <div class="empty"></div>
+        <button class="drive-btn" data-cmd="forward">▲</button>
+        <div class="empty"></div>
+        <button class="drive-btn" data-cmd="left">◀</button>
+        <button class="drive-btn" data-cmd="stop">■</button>
+        <button class="drive-btn" data-cmd="right">▶</button>
+        <div class="empty"></div>
+        <button class="drive-btn" data-cmd="backward">▼</button>
+        <div class="empty"></div>
+      </div>
     </div>
   </div>
 
@@ -247,25 +271,3 @@
       recognition.maxAlternatives = 1;
     }
 
-    document.getElementById('talkBtn').onclick = () => {
-      if (!recognition) {
-        alert("Please open this page in Google Chrome on Android.");
-        return;
-      }
-      if (isBusy) {
-        try { recognition.abort(); } catch (e) {}
-        resetReady();
-        return;
-      }
-      try {
-        window.speechSynthesis.cancel();
-        recognition.start();
-        setState('listening', 'LISTENING...', 'Listening');
-      } catch (e) {
-        resetReady();
-      }
-    };
-
-    if (recognition) {
-      recognition.onerror = () => resetReady();
-      recognition.onend = () => {
