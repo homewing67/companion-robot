@@ -7,49 +7,42 @@ export default async function handler(req, res) {
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
 
   if (!apiKey) {
-    return res.status(500).json({
-      reply: "My Gemini API key is missing in Vercel settings!",
-      action: "surprised"
-    });
+    return res.status(500).json({ reply: "API key missing.", action: "surprised" });
   }
 
-  const systemInstruction = `You are a friendly, smart physical companion robot at a school science fair.
-  Your motto is bringing AI off the screen and into the physical world.
-  Keep answers concise (1 to 2 short sentences) so they sound natural when spoken out loud.
-  Always reply in valid JSON format with exactly two keys:
-  "reply": "your spoken response",
+  const systemInstruction = `You are a friendly physical companion robot at a school science fair.
+  Keep answers very short (1 sentence) so you speak immediately.
+  Reply in valid JSON with two keys:
+  "reply": "your spoken answer",
   "action": one of ["happy", "surprised", "spin", "nod", "dance"]`;
 
-  try {
-    const host = ["generativelanguage", "googleapis", "com"].join(".");
-    const path = "/v1beta/models/gemini-3.8-flash:generateContent?key=";
-    const endpoint = "https://" + host + path + apiKey;
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const host = ["generativelanguage", "googleapis", "com"].join(".");
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `${systemInstruction}\n\nVisitor asked: ${prompt}` }] }],
-        generationConfig: { responseMimeType: "application/json" }
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.candidates) {
-      const errMsg = data.error?.message || "Unknown API error";
-      return res.status(200).json({
-        reply: "Gemini error: " + errMsg,
-        action: "surprised"
+  for (const model of models) {
+    try {
+      const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${systemInstruction}\n\nQuestion: ${prompt}` }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingBudget: 0 }
+          }
+        })
       });
-    }
 
-    const rawText = data.candidates[0].content.parts[0].text;
-    res.status(200).json(JSON.parse(rawText));
-  } catch (error) {
-    res.status(500).json({
-      reply: "Server error: " + error.message,
-      action: "surprised"
-    });
+      const data = await response.json();
+      if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        return res.status(200).json(JSON.parse(data.candidates[0].content.parts[0].text));
+      }
+    } catch (err) {}
   }
+
+  return res.status(200).json({
+    reply: "Please ask me one more time!",
+    action: "surprised"
+  });
 }
