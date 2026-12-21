@@ -11,15 +11,15 @@ export default async function handler(req, res) {
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "GEMINI_API_KEY is missing"
+        error: "Missing GEMINI_API_KEY in Vercel environment variables."
       });
     }
 
     const prompt = req.body?.prompt;
 
-    if (!prompt || typeof prompt !== "string") {
+    if (typeof prompt !== "string" || !prompt.trim()) {
       return res.status(400).json({
-        error: "Please provide a valid prompt"
+        error: "Please provide a valid prompt."
       });
     }
 
@@ -28,34 +28,24 @@ You are Homewing, a friendly AI companion robot
 created for a school science fair.
 
 Be friendly, helpful, cheerful and concise.
-Use simple language.
-Keep responses suitable for a school audience.
+Use simple language suitable for a school audience.
 
-You must return valid JSON in this format:
-
+Return valid JSON only:
 {
   "reply": "Your spoken response",
   "action": "happy"
 }
 
-Allowed actions:
-happy
-surprised
-spin
-nod
-dance
-
-Choose an action that matches your response.
+Allowed actions: happy, surprised, spin, nod, dance.
 Use happy for normal conversations.
-
 Do not include Markdown or code fences.
-The reply must be suitable for text-to-speech.
+Make the reply suitable for text-to-speech.
 `;
 
+    // Current replacement models for the retired Gemini 2.5 models.
     const models = [
-      "gemini-2.5-flash-lite",
-      "gemini-2.5-flash",
-      "gemini-3-flash-preview"
+      "gemini-3.8-flash",
+      "gemini-3.5-flash"
     ];
 
     let result = null;
@@ -72,44 +62,38 @@ The reply must be suitable for text-to-speech.
             },
             body: JSON.stringify({
               systemInstruction: {
-                parts: [
-                  { text: systemInstruction }
-                ]
+                parts: [{ text: systemInstruction }]
               },
-              contents: [
-                {
-                  role: "user",
-                  parts: [
-                    { text: prompt }
-                  ]
-                }
-              ],
+              contents: [{
+                role: "user",
+                parts: [{ text: prompt.trim() }]
+              }],
               generationConfig: {
                 responseMimeType: "application/json",
-                temperature: 0.7
+                temperature: 0.7,
+                maxOutputTokens: 300
               }
             })
           }
         );
 
-        if (!response.ok) {
-          const errorText = await response.text();
+        const data = await response.json();
 
+        if (!response.ok) {
           throw new Error(
-            model + ": " + response.status + " " + errorText
+            `${model}: ${response.status} - ${
+              data.error?.message || "Gemini request failed"
+            }`
           );
         }
 
-        const data = await response.json();
-
-        const output =
-          data.candidates?.[0]?.content?.parts
-            ?.map(part => part.text || "")
-            .join("")
-            .trim();
+        const output = data.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("")
+          .trim();
 
         if (!output) {
-          throw new Error("Empty Gemini response");
+          throw new Error(`${model}: Gemini returned an empty response.`);
         }
 
         result = JSON.parse(output);
@@ -117,12 +101,12 @@ The reply must be suitable for text-to-speech.
 
       } catch (error) {
         lastError = error;
-        console.error("Gemini model failed:", error.message);
+        console.error("Gemini model error:", error.message);
       }
     }
 
     if (!result) {
-      throw lastError || new Error("All Gemini models failed");
+      throw lastError || new Error("All Gemini models failed.");
     }
 
     const allowedActions = [
@@ -133,27 +117,21 @@ The reply must be suitable for text-to-speech.
       "dance"
     ];
 
-    const reply =
-      typeof result.reply === "string" && result.reply.trim()
-        ? result.reply.trim()
-        : "Hello! How can I help you?";
-
-    const action = allowedActions.includes(result.action)
-      ? result.action
-      : "happy";
-
     return res.status(200).json({
-      reply,
-      action
+      reply:
+        typeof result.reply === "string" && result.reply.trim()
+          ? result.reply.trim()
+          : "Hello! How can I help you?",
+      action: allowedActions.includes(result.action)
+        ? result.action
+        : "happy"
     });
 
   } catch (error) {
     console.error("Homewing API error:", error);
 
     return res.status(500).json({
-      error: "AI service unavailable",
-      reply: "Sorry, I cannot connect right now.",
-      action: "happy"
+      error: error.message || "Unknown AI service error."
     });
   }
 }
