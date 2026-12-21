@@ -21,7 +21,10 @@ export default async function handler(req, res) {
   "action": one of ["happy", "surprised", "spin", "nod", "dance"]`;
 
   try {
-    const endpoint = "https://googleapis.com" + apiKey;
+    const host = ["generativelanguage", "googleapis", "com"].join(".");
+    const path = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
+    const endpoint = "https://" + host + path + apiKey;
+
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
