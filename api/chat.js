@@ -10,42 +10,36 @@ export default async function handler(req, res) {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      return res.status(500).json({
-        error: "Missing GEMINI_API_KEY in Vercel environment variables."
-      });
+      throw new Error("GEMINI_API_KEY is missing in Vercel.");
     }
 
     const prompt = req.body?.prompt;
 
-    if (typeof prompt !== "string" || !prompt.trim()) {
+    if (!prompt || typeof prompt !== "string") {
       return res.status(400).json({
-        error: "Please provide a valid prompt."
+        error: "A valid prompt is required."
       });
     }
 
     const systemInstruction = `
-You are Homewing, a friendly AI companion robot
-created for a school science fair.
-
-Be friendly, helpful, cheerful and concise.
+You are Homewing, a friendly AI companion robot.
+Be cheerful, helpful, and concise.
 Use simple language suitable for a school audience.
 
-Return valid JSON only:
+Return JSON only:
 {
-  "reply": "Your spoken response",
+  "reply": "Your response",
   "action": "happy"
 }
 
 Allowed actions: happy, surprised, spin, nod, dance.
-Use happy for normal conversations.
-Do not include Markdown or code fences.
-Make the reply suitable for text-to-speech.
+Use happy for normal conversation.
 `;
 
-    // Current replacement models for the retired Gemini 2.5 models.
+    // Try the current Gemini Flash model.
     const models = [
-      "gemini-3.8-flash",
-      "gemini-3.5-flash"
+      "gemini-3.5-flash",
+      "gemini-2.5-flash"
     ];
 
     let result = null;
@@ -64,10 +58,12 @@ Make the reply suitable for text-to-speech.
               systemInstruction: {
                 parts: [{ text: systemInstruction }]
               },
-              contents: [{
-                role: "user",
-                parts: [{ text: prompt.trim() }]
-              }],
+              contents: [
+                {
+                  role: "user",
+                  parts: [{ text: prompt.trim() }]
+                }
+              ],
               generationConfig: {
                 responseMimeType: "application/json",
                 temperature: 0.7,
@@ -93,7 +89,7 @@ Make the reply suitable for text-to-speech.
           .trim();
 
         if (!output) {
-          throw new Error(`${model}: Gemini returned an empty response.`);
+          throw new Error("Gemini returned an empty response.");
         }
 
         result = JSON.parse(output);
@@ -101,7 +97,7 @@ Make the reply suitable for text-to-speech.
 
       } catch (error) {
         lastError = error;
-        console.error("Gemini model error:", error.message);
+        console.error("Gemini error:", error.message);
       }
     }
 
@@ -131,7 +127,7 @@ Make the reply suitable for text-to-speech.
     console.error("Homewing API error:", error);
 
     return res.status(500).json({
-      error: error.message || "Unknown AI service error."
+      error: error.message || "AI service unavailable."
     });
   }
 }
