@@ -1,4 +1,284 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Homewing</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #050810;
+  color: #f8fafc;
+  font-family: system-ui, sans-serif;
+}
+
+#screen {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 35% 50%, #111d35, #050810 75%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 20px 24px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #38bdf8;
+}
+
+#status {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-left: 8px;
+  font-weight: 600;
+}
+
+.top-btn {
+  background: rgba(56,189,248,.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56,189,248,.4);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.top-btn.ok {
+  background: rgba(16,185,129,.2);
+  color: #34d399;
+  border-color: rgba(52,211,153,.5);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 20px;
+}
+
+.orb-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+#orb {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: none;
+  background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124);
+  box-shadow: 0 0 45px rgba(56,189,248,.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  animation: breathe 3s ease-in-out infinite;
+}
+
+#orb.listening {
+  background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22);
+  box-shadow: 0 0 60px rgba(16,185,129,.8);
+  animation: pulse .9s infinite;
+}
+
+#orb.thinking {
+  background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b);
+  box-shadow: 0 0 60px rgba(168,85,247,.8);
+  animation: pulse 1.2s infinite;
+}
+
+#orb.speaking {
+  background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49);
+  box-shadow: 0 0 70px rgba(34,211,238,.9);
+  animation: pulse .55s infinite;
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  pointer-events: none;
+}
+
+.bar {
+  width: 6px;
+  height: 14px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.bar:nth-child(2) { height: 24px; }
+.bar:nth-child(3) { height: 34px; }
+.bar:nth-child(4) { height: 22px; }
+
+#orb.listening .bar,
+#orb.speaking .bar,
+#orb.thinking .bar {
+  animation: wave .4s ease-in-out infinite alternate;
+}
+
+#orb.speaking .bar {
+  animation-duration: .3s;
+}
+
+#orb.thinking .bar {
+  animation-duration: .7s;
+  opacity: .7;
+}
+
+.bar:nth-child(2) { animation-delay: .1s; }
+.bar:nth-child(3) { animation-delay: .2s; }
+.bar:nth-child(4) { animation-delay: .14s; }
+
+#pill {
+  background: rgba(30,41,59,.9);
+  border: 1px solid rgba(148,163,184,.3);
+  color: #e2e8f0;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3,68px);
+  grid-template-rows: repeat(3,54px);
+  gap: 8px;
+}
+
+.move {
+  background: rgba(15,23,42,.85);
+  color: #cbd5e1;
+  border: 1px solid rgba(148,163,184,.2);
+  border-radius: 16px;
+  font-size: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.move:active {
+  background: #38bdf8;
+  color: #050810;
+}
+
+@keyframes breathe {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes pulse {
+  0%,100% { transform: scale(.97); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes wave {
+  0% { height: 10px; }
+  100% { height: 42px; }
+}
+
+@media(max-width:500px) {
+  #screen {
+    padding: 14px 12px 20px;
+  }
+
+  .main {
+    gap: 28px;
+  }
+
+  #orb {
+    width: 140px;
+    height: 140px;
+  }
+
+  .dpad {
+    grid-template-columns: repeat(3,58px);
+    grid-template-rows: repeat(3,48px);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="screen">
+
+  <div class="header">
+    <div>
+      <span class="title">HOMEWING</span>
+      <span id="status">READY</span>
+    </div>
+
+    <button id="connectBtn" class="top-btn" type="button">
+      Connect Bot
+    </button>
+  </div>
+
+  <div class="main">
+
+    <div class="orb-area">
+      <button id="orb" type="button" aria-label="Tap to Talk">
+        <div class="wave">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </button>
+
+      <button id="pill" type="button">Tap to Talk</button>
+    </div>
+
+    <div class="dpad">
+      <div></div>
+      <button class="move" type="button" data-cmd="forward">▲</button>
+      <div></div>
+
+      <button class="move" type="button" data-cmd="left">◀</button>
+      <button class="move" type="button" data-cmd="stop">■</button>
+      <button class="move" type="button" data-cmd="right">▶</button>
+
+      <div></div>
+      <button class="move" type="button" data-cmd="backward">▼</button>
+      <div></div>
+    </div>
+
+  </div>
+</div>
+
 <script>
 var bleChar = null;
 var voice = null;
@@ -13,9 +293,9 @@ var orb = document.getElementById("orb");
 var pill = document.getElementById("pill");
 var cb = document.getElementById("connectBtn");
 
-var allowedCommands = [
-  "forward", "backward", "left", "right", "stop",
-  "happy", "surprised", "spin", "nod", "dance"
+var allowedActions = [
+  "happy", "surprised", "spin", "nod", "dance",
+  "forward", "backward", "left", "right", "stop"
 ];
 
 function pickVoice() {
@@ -42,7 +322,7 @@ function setUI(mode, pillText, statusText) {
 }
 
 function sendBot(cmd) {
-  if (!bleChar || !allowedCommands.includes(cmd)) return;
+  if (!bleChar) return;
 
   bleChar.writeValue(
     new TextEncoder().encode(cmd)
@@ -52,7 +332,7 @@ function sendBot(cmd) {
   });
 }
 
-// Bluetooth connection
+// BLUETOOTH CONNECTION
 cb.onclick = async function() {
   if (!navigator.bluetooth) {
     st.textContent = "NO BLUETOOTH";
@@ -84,13 +364,13 @@ cb.onclick = async function() {
       st.textContent = "DISCONNECTED";
     });
 
-  } catch (err) {
-    console.error("Bluetooth connection error:", err);
+  } catch(err) {
+    console.error("Bluetooth error:", err);
     st.textContent = "CONNECT FAILED";
   }
 };
 
-// Remote control
+// REMOTE CONTROL
 document.querySelectorAll(".move").forEach(function(button) {
   var command = button.getAttribute("data-cmd");
 
@@ -117,7 +397,7 @@ document.querySelectorAll(".move").forEach(function(button) {
   button.onlostpointercapture = stopMovement;
 });
 
-// Text-to-speech
+// SPEECH OUTPUT
 function speak(txt) {
   if (!window.speechSynthesis) {
     setUI("", "Tap to Talk", "VOICE UNAVAILABLE");
@@ -151,7 +431,7 @@ function speak(txt) {
   speechSynthesis.speak(utterance);
 }
 
-// Send message to your Vercel backend
+// GEMINI BACKEND REQUEST
 async function ask(question) {
   var response = await fetch("/api/chat", {
     method: "POST",
@@ -174,40 +454,37 @@ async function ask(question) {
   }
 
   if (!data.reply) {
-    throw new Error(data.error || "The server returned no reply.");
+    throw new Error(data.error || "Server returned no reply");
   }
 
   return {
     reply: data.reply,
-    action: allowedCommands.includes(data.action)
+    action: allowedActions.includes(data.action)
       ? data.action
       : "happy"
   };
 }
 
-// Tap to talk
+// TAP TO TALK
 async function handleTap(e) {
   if (e) e.preventDefault();
 
-  // Let the user stop an active recording
   if (activeRec) {
     try {
       activeRec.stop();
-    } catch (err) {}
+    } catch(err) {}
 
     activeRec = null;
     setUI("", "Tap to Talk", "READY");
     return;
   }
 
-  // Don't start another request while one is running
   if (requestBusy) return;
 
-  var SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+  var SR = window.SpeechRecognition ||
+           window.webkitSpeechRecognition;
 
-  if (!SpeechRecognition) {
+  if (!SR) {
     setUI("", "Unsupported", "OPEN IN CHROME");
     return;
   }
@@ -216,7 +493,7 @@ async function handleTap(e) {
     speechSynthesis.cancel();
   }
 
-  var rec = new SpeechRecognition();
+  var rec = new SR();
   activeRec = rec;
 
   rec.lang = "en-US";
@@ -246,7 +523,7 @@ async function handleTap(e) {
       setUI("speaking", "Speaking...", "REPLY READY");
       speak(result.reply);
 
-    } catch (err) {
+    } catch(err) {
       console.error("Homewing API error:", err);
 
       var message = String(err.message || "Unknown error")
@@ -254,6 +531,7 @@ async function handleTap(e) {
         .slice(0, 55);
 
       setUI("", message || "Tap to Talk", "API ERROR");
+
     } finally {
       requestBusy = false;
     }
@@ -281,13 +559,16 @@ async function handleTap(e) {
 
   try {
     rec.start();
-  } catch (err) {
+  } catch(err) {
     activeRec = null;
-    console.error("Recognition start error:", err);
+    console.error("Recognition error:", err);
     setUI("", "Tap to Talk", "MIC START FAILED");
   }
 }
 
 orb.addEventListener("pointerup", handleTap);
 pill.addEventListener("pointerup", handleTap);
+
 </script>
+</body>
+</html>
