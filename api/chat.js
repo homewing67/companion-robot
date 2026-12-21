@@ -1,226 +1,159 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Homewing</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050810;color:#f8fafc;font-family:system-ui,sans-serif}
-#screen{position:fixed;inset:0;background:radial-gradient(circle at 35% 50%,#111d35,#050810 75%);display:flex;flex-direction:column;justify-content:space-between;padding:16px 20px 24px}
-.header{display:flex;justify-content:space-between;align-items:center}
-.title{font-size:20px;font-weight:800;letter-spacing:2px;color:#38bdf8}
-#status{font-size:12px;color:#94a3b8;margin-left:8px;font-weight:600}
-.top-btn{background:rgba(56,189,248,.15);color:#38bdf8;border:1px solid rgba(56,189,248,.4);padding:8px 14px;border-radius:20px;font-weight:700;font-size:12px;cursor:pointer}
-.top-btn.ok{background:rgba(16,185,129,.2);color:#34d399;border-color:rgba(52,211,153,.5)}
-.main{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-around;gap:20px}
-.orb-area{display:flex;flex-direction:column;align-items:center;gap:14px}
-#orb{width:160px;height:160px;border-radius:50%;border:none;background:radial-gradient(circle at 32% 28%,#60a5fa,#1d4ed8 65%,#091124);box-shadow:0 0 45px rgba(56,189,248,.45);display:flex;align-items:center;justify-content:center;cursor:pointer;animation:breathe 3s ease-in-out infinite}
-#orb.listening{background:radial-gradient(circle at 32% 28%,#6ee7b7,#059669 65%,#022c22);box-shadow:0 0 60px rgba(16,185,129,.8);animation:pulse .9s infinite}
-#orb.thinking{background:radial-gradient(circle at 32% 28%,#d8b4fe,#7c3aed 65%,#1e1b4b);box-shadow:0 0 60px rgba(168,85,247,.8);animation:pulse 1.2s infinite}
-#orb.speaking{background:radial-gradient(circle at 32% 28%,#67e8f9,#0284c7 65%,#082f49);box-shadow:0 0 70px rgba(34,211,238,.9);animation:pulse .55s infinite}
-.wave{display:flex;align-items:center;gap:6px;height:44px;pointer-events:none}
-.bar{width:6px;height:14px;border-radius:6px;background:#fff;pointer-events:none}
-.bar:nth-child(2){height:24px}.bar:nth-child(3){height:34px}.bar:nth-child(4){height:22px}
-#orb.listening .bar{animation:wave .4s ease-in-out infinite alternate}
-#orb.speaking .bar{animation:wave .3s ease-in-out infinite alternate}
-#orb.thinking .bar{animation:wave .7s ease-in-out infinite alternate;opacity:.7}
-.bar:nth-child(2){animation-delay:.1s}.bar:nth-child(3){animation-delay:.2s}.bar:nth-child(4){animation-delay:.14s}
-#pill{background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.3);color:#e2e8f0;padding:10px 24px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
-.dpad{display:grid;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(3,54px);gap:8px}
-.move{background:rgba(15,23,42,.85);color:#cbd5e1;border:1px solid rgba(148,163,184,.2);border-radius:16px;font-size:20px;cursor:pointer}
-.move:active{background:#38bdf8;color:#050810}
-@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
-@keyframes pulse{0%,100%{transform:scale(.97)}50%{transform:scale(1.06)}}
-@keyframes wave{0%{height:10px}100%{height:42px}}
-</style>
-</head>
-<body>
-<div id="screen">
-  <div class="header">
-    <div><span class="title">HOMEWING</span><span id="status">READY</span></div>
-    <button id="connectBtn" class="top-btn" type="button">Connect Bot</button>
-  </div>
-  <div class="main">
-    <div class="orb-area">
-      <button id="orb" type="button" aria-label="Tap to Talk">
-        <div class="wave">
-          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
-        </div>
-      </button>
-      <button id="pill" type="button">Tap to Talk</button>
-    </div>
-    <div class="dpad">
-      <div></div><button class="move" type="button" data-cmd="forward">▲</button><div></div>
-      <button class="move" type="button" data-cmd="left">◀</button><button class="move" type="button" data-cmd="stop">■</button><button class="move" type="button" data-cmd="right">▶</button>
-      <div></div><button class="move" type="button" data-cmd="backward">▼</button><div></div>
-    </div>
-  </div>
-</div>
 
-<script>
-var bleChar = null, voice = null, activeRec = null, busy = false;
-var SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-var CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-var st = document.getElementById("status");
-var orb = document.getElementById("orb");
-var pill = document.getElementById("pill");
-var cb = document.getElementById("connectBtn");
-
-function pickVoice() {
-  var v = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-  voice = v.find(function(x) { return /google us english|google uk english female|samantha|aria|jenny/i.test(x.name); }) ||
-          v.find(function(x) { return /en/i.test(x.lang); }) || v[0] || null;
-}
-if (window.speechSynthesis) {
-  speechSynthesis.onvoiceschanged = pickVoice;
-  pickVoice();
-}
-
-function setUI(mode, pillText, statusText) {
-  orb.className = mode;
-  pill.textContent = pillText;
-  st.textContent = statusText;
-}
-
-function sendBot(cmd) {
-  if (bleChar) {
-    bleChar.writeValue(new TextEncoder().encode(cmd)).catch(function(){});
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
-}
-
-cb.onclick = function() {
-  if (!navigator.bluetooth) {
-    st.textContent = "NO BLUETOOTH";
-    return;
-  }
-  st.textContent = "SCANNING...";
-  navigator.bluetooth.requestDevice({
-    filters: [{ name: "CompanionBot" }],
-    optionalServices: [SVC]
-  })
-  .then(function(d) { return d.gatt.connect(); })
-  .then(function(g) { return g.getPrimaryService(SVC); })
-  .then(function(s) { return s.getCharacteristic(CHR); })
-  .then(function(c) {
-    bleChar = c;
-    cb.textContent = "Connected ●";
-    cb.className = "top-btn ok";
-    st.textContent = "LINKED";
-  })
-  .catch(function() { st.textContent = "READY"; });
-};
-
-document.querySelectorAll(".move").forEach(function(b) {
-  var c = b.getAttribute("data-cmd");
-  b.onpointerdown = function(e) { e.preventDefault(); sendBot(c); };
-  b.onpointerup = b.onpointerleave = function(e) { e.preventDefault(); if (c !== "stop") sendBot("stop"); };
-});
-
-function speak(txt) {
-  if (!window.speechSynthesis) {
-    setUI("", "Tap to Talk", "READY");
-    return;
-  }
-  speechSynthesis.cancel();
-  if (!voice) pickVoice();
-  setTimeout(function() {
-    var u = new SpeechSynthesisUtterance(txt);
-    if (voice) u.voice = voice;
-    u.pitch = 1.05;
-    var fallback = setTimeout(function() {
-      setUI("", "Tap to Talk", "READY");
-    }, Math.max(4500, txt.length * 95));
-    u.onend = u.onerror = function() {
-      clearTimeout(fallback);
-      setUI("", "Tap to Talk", "READY");
-    };
-    speechSynthesis.speak(u);
-  }, 100);
-}
-
-async function ask(question) {
-  var r = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: question })
-  });
-  var data = await r.json();
-  return {
-    reply: data.reply || "I did not catch that.",
-    action: data.action || "happy"
-  };
-}
-
-function handleTap(e) {
-  if (e) e.preventDefault();
-  if (busy) return;
-  busy = true;
-  setTimeout(function() { busy = false; }, 350);
-
-  if (activeRec) {
-    try { activeRec.stop(); } catch (err) {}
-    activeRec = null;
-    setUI("", "Tap to Talk", "READY");
-    return;
-  }
-
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    setUI("", "Unsupported", "OPEN IN CHROME");
-    return;
-  }
-
-  if (window.speechSynthesis) {
-    speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(""));
-  }
-
-  var rec = new SR();
-  activeRec = rec;
-  rec.lang = "en-US";
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
-
-  setUI("listening", "Listening...", "LISTENING");
-
-  rec.onresult = async function(ev) {
-    activeRec = null;
-    var transcript = ev.results[0][0].transcript;
-    setUI("thinking", "Thinking...", "THINKING");
-    try {
-      var res = await ask(transcript);
-      sendBot(res.action);
-      setUI("speaking", "Speaking...", res.action.toUpperCase());
-      speak(res.reply);
-    } catch (err) {
-      setUI("speaking", "Speaking...", "API ERROR");
-      speak("Could not reach server.");
-    }
-  };
-
-  rec.onerror = function(ev) {
-    activeRec = null;
-    setUI("", "Tap to Talk", "ERR: " + String(ev.error || "MIC").toUpperCase());
-  };
-
-  rec.onend = function() {
-    activeRec = null;
-    if (orb.className === "listening") {
-      setUI("", "Tap to Talk", "READY");
-    }
-  };
 
   try {
-    rec.start();
-  } catch (err) {
-    activeRec = null;
-    setUI("", "Tap to Talk", "START FAIL");
-  }
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "GEMINI_API_KEY is missing"
+      });
+    }
+
+    const prompt = req.body?.prompt;
+
+    if (!prompt || typeof prompt !== "string") {
+      return res.status(400).json({
+        error: "Please provide a valid prompt"
+      });
+    }
+
+    const systemInstruction = `
+You are Homewing, a friendly AI companion robot
+created for a school science fair.
+
+Be friendly, helpful, cheerful and concise.
+Use simple language.
+Keep responses suitable for a school audience.
+
+You must return valid JSON in this format:
+
+{
+  "reply": "Your spoken response",
+  "action": "happy"
 }
 
-orb.addEventListener("pointerup", handleTap);
-pill.addEventListener("pointerup", handleTap);
-</script>
-</body>
-</html>
+Allowed actions:
+happy
+surprised
+spin
+nod
+dance
+
+Choose an action that matches your response.
+Use happy for normal conversations.
+
+Do not include Markdown or code fences.
+The reply must be suitable for text-to-speech.
+`;
+
+    const models = [
+      "gemini-2.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-3-flash-preview"
+    ];
+
+    let result = null;
+    let lastError = null;
+
+    for (const model of models) {
+      try {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [
+                  { text: systemInstruction }
+                ]
+              },
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    { text: prompt }
+                  ]
+                }
+              ],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.7
+              }
+            })
+          }
+        );
+
+        if (!response.ok) {
+          const errorText = await response.text();
+
+          throw new Error(
+            model + ": " + response.status + " " + errorText
+          );
+        }
+
+        const data = await response.json();
+
+        const output =
+          data.candidates?.[0]?.content?.parts
+            ?.map(part => part.text || "")
+            .join("")
+            .trim();
+
+        if (!output) {
+          throw new Error("Empty Gemini response");
+        }
+
+        result = JSON.parse(output);
+        break;
+
+      } catch (error) {
+        lastError = error;
+        console.error("Gemini model failed:", error.message);
+      }
+    }
+
+    if (!result) {
+      throw lastError || new Error("All Gemini models failed");
+    }
+
+    const allowedActions = [
+      "happy",
+      "surprised",
+      "spin",
+      "nod",
+      "dance"
+    ];
+
+    const reply =
+      typeof result.reply === "string" && result.reply.trim()
+        ? result.reply.trim()
+        : "Hello! How can I help you?";
+
+    const action = allowedActions.includes(result.action)
+      ? result.action
+      : "happy";
+
+    return res.status(200).json({
+      reply,
+      action
+    });
+
+  } catch (error) {
+    console.error("Homewing API error:", error);
+
+    return res.status(500).json({
+      error: "AI service unavailable",
+      reply: "Sorry, I cannot connect right now.",
+      action: "happy"
+    });
+  }
+}
