@@ -22,27 +22,22 @@ export default async function handler(req, res) {
     });
   }
 
-  const models = [
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite"
-  ];
-
-  const allowedActions = [
-    "happy",
-    "surprised",
-    "spin",
-    "nod",
-    "dance"
-  ];
+  const model = "gemini-3.8-flash";
 
   const systemInstruction = `
 You are Homewing, a friendly AI companion robot
 made for a school science fair.
 
-Be cheerful, friendly, helpful and concise.
-Use simple language.
+Your priorities:
+- Give accurate and precise answers.
+- Respond in simple, natural language.
+- Be friendly and helpful.
+- Keep spoken answers short and clear.
+- Answer the actual question directly.
+- Avoid unnecessary introductions and repetition.
+- If you are unsure, be honest.
 
-Return JSON only:
+Return valid JSON only:
 {
   "reply": "Your spoken response",
   "action": "happy"
@@ -52,99 +47,124 @@ Allowed actions:
 happy, surprised, spin, nod, dance
 
 Use happy for normal conversation.
-Make replies suitable for speaking aloud.
+Use other actions only when appropriate.
+Make every reply suitable for speaking aloud.
 `;
 
-  const errors = [];
-  let quotaError = false;
+  const controller = new AbortController();
 
-  for (const model of models) {
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 5500);
+
+  let response;
+  let data;
+
+  try {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              { text: systemInstruction }
+            ]
           },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemInstruction }]
-            },
-            contents: [{
+          contents: [
+            {
               role: "user",
-              parts: [{ text: prompt.trim() }]
-            }],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: 0.7,
-              maxOutputTokens: 300
+              parts: [
+                { text: prompt.trim() }
+              ]
             }
-          })
-        }
-      );
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        const message =
-          data.error?.message || "Gemini request failed";
-
-        errors.push(model + ": " + response.status + " " + message);
-
-        if (
-          response.status === 429 ||
-          data.error?.status === "RESOURCE_EXHAUSTED"
-        ) {
-          quotaError = true;
-        }
-
-        console.error(model, response.status, message);
-        continue;
+          ],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.4,
+            maxOutputTokens: 180
+          }
+        })
       }
+    );
 
-      const output = data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("")
-        .trim();
+    data = await response.json().catch(() => ({}));
 
-      if (!output) {
-        errors.push(model + ": Empty response");
-        continue;
-      }
-
-      const result = JSON.parse(output);
-
-      if (typeof result.reply !== "string" || !result.reply.trim()) {
-        errors.push(model + ": Invalid reply");
-        continue;
-      }
-
-      return res.status(200).json({
-        reply: result.reply,
-        action: allowedActions.includes(result.action)
-          ? result.action
-          : "happy"
+  } catch (error) {
+    if (controller.signal.aborted) {
+      return res.status(504).json({
+        error: "Homewing took too long to respond. Please try again."
       });
-
-    } catch (error) {
-      errors.push(model + ": " + error.message);
-      console.error("Homewing model error:", error);
     }
+
+    console.error("HOMEWING CONNECTION ERROR:", error);
+
+    return res.status(502).json({
+      error: "Could not connect to Gemini. Please try again."
+    });
+
+  } finally {
+    clearTimeout(timeout);
   }
 
-  console.error("All Gemini models failed:", errors);
+  if (!response.ok) {
+    console.error("GEMINI ERROR:", response.status, data.error);
 
-  if (quotaError) {
-    return res.status(429).json({
-      error: "Gemini quota exceeded. Please check your API usage and rate limits.",
-      details: errors
+    if (response.status === 429) {
+      return res.status(429).json({
+        error: "Gemini usage limit reached. Please try again later."
+      });
+    }
+
+    return res.status(502).json({
+      error: "Gemini could not answer. Please try again."
     });
   }
 
-  return res.status(502).json({
-    error: "Gemini could not generate a response.",
-    details: errors
-  });
+  try {
+    const output = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!output) {
+      throw new Error("Gemini returned an empty response.");
+    }
+
+    const result = JSON.parse(output);
+
+    if (
+      typeof result.reply !== "string" ||
+      !result.reply.trim()
+    ) {
+      throw new Error("Invalid Gemini response.");
+    }
+
+    const allowedActions = [
+      "happy",
+      "surprised",
+      "spin",
+      "nod",
+      "dance"
+    ];
+
+    return res.status(200).json({
+      reply: result.reply.trim(),
+      action: allowedActions.includes(result.action)
+        ? result.action
+        : "happy"
+    });
+
+  } catch (error) {
+    console.error("HOMEWING RESPONSE ERROR:", error);
+
+    return res.status(502).json({
+      error: "Homewing received an invalid response. Please try again."
+    });
+  }
 }
