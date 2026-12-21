@@ -18,9 +18,9 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .main { flex: 1; display: flex; align-items: center; justify-content: space-around; }
 .orb-area { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 #orb { width: 155px; height: 155px; border-radius: 50%; border: none; background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124 100%); box-shadow: 0 0 45px rgba(56,189,248,0.4), inset 0 0 18px rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; animation: breathe 3.2s ease-in-out infinite; }
-#orb.listening { background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22 100%); box-shadow: 0 0 60px rgba(16,185,129,0.75), inset 0 0 22px rgba(255,255,255,0.35); animation: pulse 0.9s ease-in-out infinite; }
-#orb.thinking { background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b 100%); box-shadow: 0 0 60px rgba(168,85,247,0.75), inset 0 0 22px rgba(255,255,255,0.3); animation: pulse 1.2s ease-in-out infinite; }
-#orb.speaking { background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49 100%); box-shadow: 0 0 70px rgba(34,211,238,0.9), inset 0 0 25px rgba(255,255,255,0.45); animation: pulse 0.55s ease-in-out infinite; }
+#orb.listening { background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22 100%); box-shadow: 0 0 60px rgba(16,185,129,0.75); animation: pulse 0.9s ease-in-out infinite; }
+#orb.thinking { background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b 100%); box-shadow: 0 0 60px rgba(168,85,247,0.75); animation: pulse 1.2s ease-in-out infinite; }
+#orb.speaking { background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49 100%); box-shadow: 0 0 70px rgba(34,211,238,0.9); animation: pulse 0.55s ease-in-out infinite; }
 .wave { display: flex; align-items: center; gap: 6px; height: 44px; pointer-events: none; }
 .bar { width: 6px; height: 14px; border-radius: 6px; background: rgba(255,255,255,0.92); pointer-events: none; }
 .bar:nth-child(2) { height: 24px; } .bar:nth-child(3) { height: 34px; } .bar:nth-child(4) { height: 22px; }
@@ -56,23 +56,23 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   </div>
 </div>
 <script>
-var bleChar = null, isListening = false, preferredVoice = null;
+var bleChar = null, isListening = false, chosenVoice = null;
 var SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 var statusEl = document.getElementById("status"), orb = document.getElementById("orb"), pill = document.getElementById("pill"), connectBtn = document.getElementById("connectBtn");
 
-function loadSmoothVoice() {
-  var voices = window.speechSynthesis.getVoices() || [];
-  preferredVoice =
-    voices.find(function(v) { return /female|samantha|victoria|karen|moira|tessa|zira|aria|jenny/i.test(v.name) && /en/i.test(v.lang); }) ||
-    voices.find(function(v) { return /google uk english female|google us english/i.test(v.name); }) ||
-    voices.find(function(v) { return /en-IN|en-GB|en-US/i.test(v.lang); }) ||
-    voices[0] || null;
+function pickClearVoice() {
+  var list = window.speechSynthesis.getVoices() || [];
+  chosenVoice =
+    list.find(function(v) { return /google us english|google uk english female|samantha|aria|jenny/i.test(v.name); }) ||
+    list.find(function(v) { return /en-US|en-GB|en-IN/i.test(v.lang); }) ||
+    list[0] || null;
 }
-window.speechSynthesis.onvoiceschanged = loadSmoothVoice;
-loadSmoothVoice();
+window.speechSynthesis.onvoiceschanged = pickClearVoice;
+pickClearVoice();
 
 function setMode(m, pText, sText) { orb.className = m; pill.textContent = pText; statusEl.textContent = sText; }
 function sendBot(c) { if (bleChar) bleChar.writeValue(new TextEncoder().encode(c)).catch(function(){}); }
+
 connectBtn.onclick = function() {
   statusEl.textContent = "SCANNING...";
   navigator.bluetooth.requestDevice({ filters: [{ name: "CompanionBot" }], optionalServices: [SVC] })
@@ -80,24 +80,27 @@ connectBtn.onclick = function() {
     .then(function(c) { bleChar = c; connectBtn.textContent = "Connected ●"; connectBtn.className = "ok"; statusEl.textContent = "LINKED"; })
     .catch(function() { statusEl.textContent = "READY"; });
 };
+
 document.querySelectorAll(".move").forEach(function(btn) {
   var cmd = btn.getAttribute("data-cmd");
   btn.onpointerdown = function(e) { e.preventDefault(); sendBot(cmd); };
   btn.onpointerup = btn.onpointerleave = function(e) { e.preventDefault(); if (cmd !== "stop") sendBot("stop"); };
 });
+
 function speakOut(text) {
   window.speechSynthesis.cancel();
-  if (!preferredVoice) loadSmoothVoice();
+  if (!chosenVoice) pickClearVoice();
   setTimeout(function() {
     var u = new SpeechSynthesisUtterance(text);
-    if (preferredVoice) u.voice = preferredVoice;
-    u.pitch = 1.15;
-    u.rate = 0.98;
+    if (chosenVoice) u.voice = chosenVoice;
+    u.pitch = 1.05;
+    u.rate = 1.0;
     var safe = setTimeout(function() { setMode("", "Tap to Talk", "READY"); }, Math.max(4000, text.length * 85));
     u.onend = u.onerror = function() { clearTimeout(safe); setMode("", "Tap to Talk", "READY"); };
     window.speechSynthesis.speak(u);
-  }, 150);
+  }, 120);
 }
+
 function startTalk(e) {
   if (e) e.stopPropagation();
   if (isListening) return;
@@ -111,10 +114,10 @@ function startTalk(e) {
     isListening = false;
     var said = ev.results.item(0).item(0).transcript;
     setMode("thinking", "Thinking...", "THINKING");
-    fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: said }) })
+    fetch("/api/homewing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: said }) })
       .then(function(r) { return r.json(); })
       .then(function(d) { sendBot(d.action || "happy"); setMode("speaking", "Speaking...", (d.action || "HAPPY").toUpperCase()); speakOut(d.reply || "I am Homewing!"); })
-      .catch(function() { setMode("speaking", "Speaking...", "RETRY"); speakOut("Please ask me again."); });
+      .catch(function() { setMode("speaking", "Speaking...", "RETRY"); speakOut("Connection error, please try again."); });
   };
   rec.onerror = function() { isListening = false; setMode("", "Tap to Talk", "READY"); };
   rec.onend = function() { isListening = false; if (orb.className === "listening") setMode("", "Tap to Talk", "READY"); };
