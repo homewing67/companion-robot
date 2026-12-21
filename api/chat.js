@@ -6,36 +6,43 @@ export default async function handler(req, res) {
     });
   }
 
-  try {
-    const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey) {
-      throw new Error(
-        "GEMINI_API_KEY is missing from Vercel environment variables."
-      );
-    }
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "GEMINI_API_KEY is missing from Vercel."
+    });
+  }
 
-    const prompt = req.body?.prompt;
+  const prompt = req.body?.prompt;
 
-    if (typeof prompt !== "string" || !prompt.trim()) {
-      return res.status(400).json({
-        error: "Please provide a message."
-      });
-    }
+  if (typeof prompt !== "string" || !prompt.trim()) {
+    return res.status(400).json({
+      error: "Please provide a message."
+    });
+  }
 
-    const models = [
-      "gemini-3.8-flash",
-      "gemini-3.5-flash-lite"
-    ];
+  const models = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite"
+  ];
 
-    const systemInstruction = `
+  const allowedActions = [
+    "happy",
+    "surprised",
+    "spin",
+    "nod",
+    "dance"
+  ];
+
+  const systemInstruction = `
 You are Homewing, a friendly AI companion robot
 made for a school science fair.
 
 Be cheerful, friendly, helpful and concise.
 Use simple language.
 
-Return JSON only in this format:
+Return JSON only:
 {
   "reply": "Your spoken response",
   "action": "happy"
@@ -48,94 +55,96 @@ Use happy for normal conversation.
 Make replies suitable for speaking aloud.
 `;
 
-    let result = null;
-    let errors = [];
+  const errors = [];
+  let quotaError = false;
 
-    for (const model of models) {
-      try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey
+  for (const model of models) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemInstruction }]
             },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [
-                  { text: systemInstruction }
-                ]
-              },
-              contents: [
-                {
-                  role: "user",
-                  parts: [
-                    { text: prompt.trim() }
-                  ]
-                }
-              ],
-              generationConfig: {
-                responseMimeType: "application/json",
-                temperature: 0.7,
-                maxOutputTokens: 300
-              }
-            })
-          }
-        );
+            contents: [{
+              role: "user",
+              parts: [{ text: prompt.trim() }]
+            }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.7,
+              maxOutputTokens: 300
+            }
+          })
+        }
+      );
 
-        const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
-        if (!response.ok) {
-          throw new Error(
-            `${response.status}: ${
-              data.error?.message || "Gemini request failed"
-            }`
-          );
+      if (!response.ok) {
+        const message =
+          data.error?.message || "Gemini request failed";
+
+        errors.push(model + ": " + response.status + " " + message);
+
+        if (
+          response.status === 429 ||
+          data.error?.status === "RESOURCE_EXHAUSTED"
+        ) {
+          quotaError = true;
         }
 
-        const output = data.candidates?.[0]?.content?.parts
-          ?.map(part => part.text || "")
-          .join("")
-          .trim();
-
-        if (!output) {
-          throw new Error("Gemini returned an empty response.");
-        }
-
-        result = JSON.parse(output);
-        break;
-
-      } catch (error) {
-        errors.push(`${model}: ${error.message}`);
-        console.error(error.message);
+        console.error(model, response.status, message);
+        continue;
       }
+
+      const output = data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("")
+        .trim();
+
+      if (!output) {
+        errors.push(model + ": Empty response");
+        continue;
+      }
+
+      const result = JSON.parse(output);
+
+      if (typeof result.reply !== "string" || !result.reply.trim()) {
+        errors.push(model + ": Invalid reply");
+        continue;
+      }
+
+      return res.status(200).json({
+        reply: result.reply,
+        action: allowedActions.includes(result.action)
+          ? result.action
+          : "happy"
+      });
+
+    } catch (error) {
+      errors.push(model + ": " + error.message);
+      console.error("Homewing model error:", error);
     }
+  }
 
-    if (!result) {
-      throw new Error(errors.join(" | "));
-    }
+  console.error("All Gemini models failed:", errors);
 
-    const allowedActions = [
-      "happy",
-      "surprised",
-      "spin",
-      "nod",
-      "dance"
-    ];
-
-    return res.status(200).json({
-      reply: result.reply || "Hello! How can I help you?",
-      action: allowedActions.includes(result.action)
-        ? result.action
-        : "happy"
-    });
-
-  } catch (error) {
-    console.error("HOMEWING ERROR:", error);
-
-    return res.status(500).json({
-      error: error.message || "Unknown Gemini API error."
+  if (quotaError) {
+    return res.status(429).json({
+      error: "Gemini quota exceeded. Please check your API usage and rate limits.",
+      details: errors
     });
   }
+
+  return res.status(502).json({
+    error: "Gemini could not generate a response.",
+    details: errors
+  });
 }
