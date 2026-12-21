@@ -6,31 +6,31 @@
 <title>Homewing — AI Companion</title>
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050810; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
-#screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at 35% 50%, #111d35 0%, #050810 75%); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 26px 18px; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050810; color: #f8fafc; font-family: system-ui, sans-serif; }
+#screen { position: fixed; inset: 0; background: radial-gradient(circle at 35% 50%, #111d35 0%, #050810 75%); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 24px 18px; }
 @media (orientation: portrait) { #screen { width: 100vh; height: 100vw; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); } }
 .header { display: flex; justify-content: space-between; align-items: center; }
-.brand { display: flex; align-items: baseline; gap: 12px; }
-.title { font-size: 20px; font-weight: 800; letter-spacing: 2.2px; color: #38bdf8; }
-#status { font-size: 12px; color: #94a3b8; letter-spacing: 1px; font-weight: 600; }
-#connectBtn { background: rgba(56,189,248,0.12); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; }
-#connectBtn.ok { background: rgba(16,185,129,0.18); color: #34d399; border-color: rgba(52,211,153,0.5); }
+.title { font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #38bdf8; }
+#status { font-size: 12px; color: #94a3b8; margin-left: 10px; font-weight: 600; }
+.btns { display: flex; gap: 8px; }
+.top-btn { background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 12px; cursor: pointer; }
+.top-btn.ok { background: rgba(16,185,129,0.2); color: #34d399; border-color: rgba(52,211,153,0.5); }
 .main { flex: 1; display: flex; align-items: center; justify-content: space-around; }
 .orb-area { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-#orb { width: 155px; height: 155px; border-radius: 50%; border: none; background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124 100%); box-shadow: 0 0 45px rgba(56,189,248,0.4), inset 0 0 18px rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; animation: breathe 3.2s ease-in-out infinite; }
-#orb.listening { background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22 100%); box-shadow: 0 0 60px rgba(16,185,129,0.75); animation: pulse 0.9s ease-in-out infinite; }
-#orb.thinking { background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b 100%); box-shadow: 0 0 60px rgba(168,85,247,0.75); animation: pulse 1.2s ease-in-out infinite; }
-#orb.speaking { background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49 100%); box-shadow: 0 0 70px rgba(34,211,238,0.9); animation: pulse 0.55s ease-in-out infinite; }
+#orb { width: 155px; height: 155px; border-radius: 50%; border: none; background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124 100%); box-shadow: 0 0 45px rgba(56,189,248,0.45); display: flex; align-items: center; justify-content: center; cursor: pointer; animation: breathe 3s ease-in-out infinite; }
+#orb.listening { background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22 100%); box-shadow: 0 0 60px rgba(16,185,129,0.8); animation: pulse 0.9s infinite; }
+#orb.thinking { background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b 100%); box-shadow: 0 0 60px rgba(168,85,247,0.8); animation: pulse 1.2s infinite; }
+#orb.speaking { background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49 100%); box-shadow: 0 0 70px rgba(34,211,238,0.9); animation: pulse 0.55s infinite; }
 .wave { display: flex; align-items: center; gap: 6px; height: 44px; pointer-events: none; }
-.bar { width: 6px; height: 14px; border-radius: 6px; background: rgba(255,255,255,0.92); pointer-events: none; }
+.bar { width: 6px; height: 14px; border-radius: 6px; background: #fff; pointer-events: none; }
 .bar:nth-child(2) { height: 24px; } .bar:nth-child(3) { height: 34px; } .bar:nth-child(4) { height: 22px; }
-#orb.listening .bar { animation: wave 0.42s ease-in-out infinite alternate; }
-#orb.speaking .bar { animation: wave 0.32s ease-in-out infinite alternate; }
-#orb.thinking .bar { animation: wave 0.75s ease-in-out infinite alternate; opacity: 0.7; }
-.bar:nth-child(2) { animation-delay: 0.1s; } .bar:nth-child(3) { animation-delay: 0.2s; } .bar:nth-child(4) { animation-delay: 0.14s; } .bar:nth-child(5) { animation-delay: 0.06s; }
-#pill { background: rgba(30,41,59,0.75); border: 1px solid rgba(148,163,184,0.25); color: #e2e8f0; padding: 8px 20px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer; touch-action: manipulation; }
+#orb.listening .bar { animation: wave 0.4s ease-in-out infinite alternate; }
+#orb.speaking .bar { animation: wave 0.3s ease-in-out infinite alternate; }
+#orb.thinking .bar { animation: wave 0.7s ease-in-out infinite alternate; opacity: 0.7; }
+.bar:nth-child(2) { animation-delay: 0.1s; } .bar:nth-child(3) { animation-delay: 0.2s; } .bar:nth-child(4) { animation-delay: 0.14s; }
+#pill { background: rgba(30,41,59,0.8); border: 1px solid rgba(148,163,184,0.25); color: #e2e8f0; padding: 8px 20px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
 .dpad { display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 56px); gap: 8px; }
-.move { background: rgba(15,23,42,0.85); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.2); border-radius: 16px; font-size: 20px; cursor: pointer; touch-action: manipulation; }
+.move { background: rgba(15,23,42,0.85); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.2); border-radius: 16px; font-size: 20px; cursor: pointer; }
 .move:active { background: #38bdf8; color: #050810; }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 @keyframes pulse { 0%, 100% { transform: scale(0.97); } 50% { transform: scale(1.06); } }
@@ -40,8 +40,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 <body>
 <div id="screen">
   <div class="header">
-    <div class="brand"><span class="title">HOMEWING</span><span id="status">READY</span></div>
-    <button id="connectBtn" type="button">Connect Bot</button>
+    <div><span class="title">HOMEWING</span><span id="status">READY</span></div>
+    <div class="btns"><button id="keyBtn" class="top-btn" type="button">API Key</button><button id="connectBtn" class="top-btn" type="button">Connect Bot</button></div>
   </div>
   <div class="main">
     <div class="orb-area">
@@ -56,19 +56,29 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   </div>
 </div>
 <script>
-var bleChar = null, isListening = false, chosenVoice = null;
+var bleChar = null, isListening = false, chosenVoice = null, activeModel = null;
 var SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-var statusEl = document.getElementById("status"), orb = document.getElementById("orb"), pill = document.getElementById("pill"), connectBtn = document.getElementById("connectBtn");
+var statusEl = document.getElementById("status"), orb = document.getElementById("orb"), pill = document.getElementById("pill"), connectBtn = document.getElementById("connectBtn"), keyBtn = document.getElementById("keyBtn");
+var HOST = ["generativelanguage", "googleapis", "com"].join(".");
 
-function pickClearVoice() {
-  var list = window.speechSynthesis.getVoices() || [];
-  chosenVoice =
-    list.find(function(v) { return /google us english|google uk english female|samantha|aria|jenny/i.test(v.name); }) ||
-    list.find(function(v) { return /en-US|en-GB|en-IN/i.test(v.lang); }) ||
-    list[0] || null;
+function getKey() {
+  var k = localStorage.getItem("hw_key") || "";
+  if (!k) { k = prompt("Paste your Gemini API key (starts with AIza...):") || ""; if (k.trim()) localStorage.setItem("hw_key", k.trim()); }
+  if (localStorage.getItem("hw_key")) keyBtn.className = "top-btn ok";
+  return (localStorage.getItem("hw_key") || "").trim();
 }
-window.speechSynthesis.onvoiceschanged = pickClearVoice;
-pickClearVoice();
+keyBtn.onclick = function() {
+  var k = prompt("Paste your Gemini API key:", localStorage.getItem("hw_key") || "");
+  if (k !== null && k.trim()) { localStorage.setItem("hw_key", k.trim()); keyBtn.className = "top-btn ok"; activeModel = null; }
+};
+if (localStorage.getItem("hw_key")) keyBtn.className = "top-btn ok";
+
+function pickVoice() {
+  var v = window.speechSynthesis.getVoices() || [];
+  chosenVoice = v.find(function(x) { return /google us english|google uk english female|samantha|aria|jenny/i.test(x.name); }) || v.find(function(x) { return /en/i.test(x.lang); }) || v.item(0) || null;
+}
+window.speechSynthesis.onvoiceschanged = pickVoice;
+pickVoice();
 
 function setMode(m, pText, sText) { orb.className = m; pill.textContent = pText; statusEl.textContent = sText; }
 function sendBot(c) { if (bleChar) bleChar.writeValue(new TextEncoder().encode(c)).catch(function(){}); }
@@ -77,7 +87,7 @@ connectBtn.onclick = function() {
   statusEl.textContent = "SCANNING...";
   navigator.bluetooth.requestDevice({ filters: [{ name: "CompanionBot" }], optionalServices: [SVC] })
     .then(function(d) { return d.gatt.connect(); }).then(function(g) { return g.getPrimaryService(SVC); }).then(function(s) { return s.getCharacteristic(CHR); })
-    .then(function(c) { bleChar = c; connectBtn.textContent = "Connected ●"; connectBtn.className = "ok"; statusEl.textContent = "LINKED"; })
+    .then(function(c) { bleChar = c; connectBtn.textContent = "Connected ●"; connectBtn.className = "top-btn ok"; statusEl.textContent = "LINKED"; })
     .catch(function() { statusEl.textContent = "READY"; });
 };
 
@@ -87,44 +97,39 @@ document.querySelectorAll(".move").forEach(function(btn) {
   btn.onpointerup = btn.onpointerleave = function(e) { e.preventDefault(); if (cmd !== "stop") sendBot("stop"); };
 });
 
+function cleanSpeech(s) {
+  return s.replace(/\[MOOD:[^\]]+\]/gi, "").replace(/\$/g, "").replace(/\^2/g, " squared").replace(/\^3/g, " cubed").replace(/\^/g, " to the power of ").replace(/\+/g, " plus ").replace(/=/g, " equals ").replace(/[*#_`\\{}|<>]/g, "").replace(/\s+/g, " ").trim();
+}
+
 function speakOut(text) {
   window.speechSynthesis.cancel();
-  if (!chosenVoice) pickClearVoice();
+  if (!chosenVoice) pickVoice();
   setTimeout(function() {
     var u = new SpeechSynthesisUtterance(text);
     if (chosenVoice) u.voice = chosenVoice;
-    u.pitch = 1.05;
-    u.rate = 1.0;
+    u.pitch = 1.05; u.rate = 1.0;
     var safe = setTimeout(function() { setMode("", "Tap to Talk", "READY"); }, Math.max(4000, text.length * 85));
     u.onend = u.onerror = function() { clearTimeout(safe); setMode("", "Tap to Talk", "READY"); };
     window.speechSynthesis.speak(u);
   }, 120);
 }
 
-function startTalk(e) {
-  if (e) e.stopPropagation();
-  if (isListening) return;
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return alert("Please open in Google Chrome.");
-  window.speechSynthesis.cancel();
-  var rec = new SR(); rec.lang = "en-US"; rec.interimResults = false;
-  isListening = true;
-  setMode("listening", "Listening...", "LISTENING");
-  rec.onresult = function(ev) {
-    isListening = false;
-    var said = ev.results.item(0).item(0).transcript;
-    setMode("thinking", "Thinking...", "THINKING");
-    fetch("/api/homewing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: said }) })
-      .then(function(r) { return r.json(); })
-      .then(function(d) { sendBot(d.action || "happy"); setMode("speaking", "Speaking...", (d.action || "HAPPY").toUpperCase()); speakOut(d.reply || "I am Homewing!"); })
-      .catch(function() { setMode("speaking", "Speaking...", "RETRY"); speakOut("Connection error, please try again."); });
-  };
-  rec.onerror = function() { isListening = false; setMode("", "Tap to Talk", "READY"); };
-  rec.onend = function() { isListening = false; if (orb.className === "listening") setMode("", "Tap to Talk", "READY"); };
-  try { rec.start(); } catch (err) { isListening = false; setMode("", "Tap to Talk", "READY"); }
-}
-orb.onclick = startTalk;
-pill.onclick = startTalk;
-</script>
-</body>
-</html>
+async function askGeminiDirect(question) {
+  var key = getKey();
+  if (!key) return { reply: "Please tap API Key at the top and paste your Gemini key.", action: "surprised" };
+  var sys = "You are Homewing, a friendly physical AI companion robot at a school science fair. Answer in 1 to 2 short spoken sentences. NEVER use dollar signs, carets, asterisks, or math symbols; write math in plain words like a squared plus b squared equals c squared. Start with [MOOD:happy] or [MOOD:surprised] or [MOOD:spin] or [MOOD:nod] or [MOOD:dance] followed by your answer.";
+  if (!activeModel) {
+    var lr = await fetch("https://" + HOST + "/v1beta/models?key=" + key);
+    var ld = await lr.json();
+    var list = (ld.models || []).filter(function(m) {
+      var n = m.name || "";
+      return (m.supportedGenerationMethods || []).indexOf("generateContent") !== -1 && n.indexOf("flash") !== -1 && n.indexOf("image") === -1 && n.indexOf("audio") === -1 && n.indexOf("tts") === -1 && n.indexOf("thinking") === -1;
+    }).map(function(m) { return m.name; });
+    activeModel = list.find(function(n) { return n.indexOf("lite") !== -1; }) || list.find(function(n) { return n.indexOf("preview") === -1; }) || list.shift();
+  }
+  if (!activeModel) return { reply: "Invalid API key.", action: "surprised" };
+  var r = await fetch("https://" + HOST + "/v1beta/" + activeModel + ":generateContent?key=" + key, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ parts: [{ text: sys + "\n\nQuestion: " + question }] }], generationConfig: { maxOutputTokens: 500, temperature: 0.5 } })
+  });
+  var d = await r.json();
