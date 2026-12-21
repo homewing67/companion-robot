@@ -16,7 +16,19 @@ export default async function handler(req, res) {
   }
 
   const host = ["generativelanguage", "googleapis", "com"].join(".");
-  const sys = "You are Homewing, a friendly physical AI companion robot built for a school science fair. Answer clearly in 1 to 2 complete sentences. Start with [MOOD:happy] or [MOOD:surprised] or [MOOD:spin] or [MOOD:nod] or [MOOD:dance] followed by your spoken answer.";
+  const sys = "You are Homewing, a friendly physical AI companion robot built for a school science fair. Answer clearly in 1 to 2 complete sentences. CRITICAL RULE: Your answer is read aloud by a voice synthesizer, so NEVER use dollar signs ($), carets (^), asterisks (*), slashes, or LaTeX math symbols. Write all math in plain spoken words (for example, write 'a squared plus b squared equals c squared' instead of '$a^2 + b^2 = c^2$'). Start with [MOOD:happy] or [MOOD:surprised] or [MOOD:spin] or [MOOD:nod] or [MOOD:dance] followed by your spoken answer.";
+
+  function cleanForSpeech(text) {
+    return text
+      .replace(/\[MOOD:[^\]]+\]/gi, "")
+      .replace(/\$/g, "")
+      .replace(/\^2/g, " squared")
+      .replace(/\^3/g, " cubed")
+      .replace(/\^/g, " to the power of ")
+      .replace(/[*#_`\\{}]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
 
   async function askGemini(modelName) {
     const r = await fetch("https://" + host + "/v1beta/" + modelName + ":generateContent?key=" + apiKey, {
@@ -34,14 +46,13 @@ export default async function handler(req, res) {
     if (r.ok && raw) {
       const moodMatch = raw.match(/\[MOOD:(happy|surprised|spin|nod|dance)\]/i);
       const action = moodMatch ? moodMatch[1].toLowerCase() : "happy";
-      const reply = raw.replace(/\[MOOD:[^\]]+\]/gi, "").replace(/[*#`]/g, "").trim();
+      const reply = cleanForSpeech(raw);
       return { ok: true, reply: reply || "I am Homewing!", action: action };
     }
     return { ok: false, error: (data.error && data.error.message) || "HTTP " + r.status };
   }
 
   try {
-    // 1. If we already found a working model with quota, use it immediately (~1s)
     if (workingModel) {
       const fast = await askGemini(workingModel);
       if (fast.ok) {
@@ -50,7 +61,6 @@ export default async function handler(req, res) {
       workingModel = null;
     }
 
-    // 2. Otherwise fetch all Flash models on your key and find the one with active quota
     const listRes = await fetch("https://" + host + "/v1beta/models?key=" + apiKey);
     const listData = await listRes.json();
     const models = Array.isArray(listData.models) ? listData.models : [];
@@ -70,7 +80,7 @@ export default async function handler(req, res) {
       })
       .map(function (m) { return m.name; });
 
-    let lastError = "No Flash models found on this API key";
+    let lastError = "No Flash models found";
     for (let i = 0; i < candidates.length; i++) {
       const result = await askGemini(candidates[i]);
       if (result.ok) {
