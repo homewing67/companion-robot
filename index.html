@@ -6,66 +6,50 @@
 <title>Homewing — AI Companion</title>
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body {
-  margin: 0; padding: 0; width: 100%; height: 100%;
-  overflow: hidden; background: #070b14; color: #f8fafc;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-#screen {
-  position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-  background: radial-gradient(circle at center, #141e33 0%, #070b14 100%);
-  display: flex; flex-direction: column; justify-content: space-between;
-  padding: 16px 24px;
-}
-@media (orientation: portrait) {
-  #screen {
-    width: 100vh; height: 100vw;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%) rotate(90deg);
-  }
-}
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #060911; color: #f8fafc; font-family: system-ui, sans-serif; }
+#screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at center, #131c31 0%, #060911 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 14px 24px; }
+@media (orientation: portrait) { #screen { width: 100vh; height: 100vw; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); } }
 .header { display: flex; justify-content: space-between; align-items: center; }
 .title { font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #38bdf8; }
-#status { font-size: 13px; color: #94a3b8; margin-left: 10px; }
-#connectBtn {
-  background: #1d4ed8; color: #fff; border: none;
-  padding: 10px 18px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer;
-}
-#connectBtn.ok { background: #059669; }
+#status { font-size: 12px; color: #94a3b8; margin-left: 10px; letter-spacing: 0.8px; }
+#connectBtn { background: rgba(37,99,235,0.25); color: #60a5fa; border: 1px solid rgba(96,165,250,0.5); padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 13px; cursor: pointer; }
+#connectBtn.ok { background: rgba(16,185,129,0.25); color: #34d399; border-color: rgba(52,211,153,0.6); }
 .main { flex: 1; display: flex; align-items: center; justify-content: space-around; }
-#talkBtn {
-  width: 175px; height: 175px; border-radius: 50%;
-  border: 4px solid #38bdf8;
-  background: radial-gradient(circle at 30% 30%, #2563eb, #0f172a);
-  box-shadow: 0 0 35px rgba(56, 189, 248, 0.5);
-  color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 1px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  cursor: pointer; touch-action: manipulation;
-}
-#talkBtn.listening { border-color: #34d399; background: radial-gradient(circle, #059669, #064e3b); box-shadow: 0 0 50px rgba(52, 211, 153, 0.8); }
-#talkBtn.thinking { border-color: #c084fc; background: radial-gradient(circle, #7c3aed, #2e1065); box-shadow: 0 0 50px rgba(192, 132, 252, 0.8); }
-#talkBtn.speaking { border-color: #22d3ee; background: radial-gradient(circle, #0284c7, #0c4a6e); box-shadow: 0 0 60px rgba(34, 211, 238, 0.9); }
-.mic { font-size: 36px; pointer-events: none; }
-#orbText { pointer-events: none; text-transform: uppercase; }
-.dpad { display: grid; grid-template-columns: repeat(3, 74px); grid-template-rows: repeat(3, 58px); gap: 8px; }
-.move {
-  background: #1e293b; color: #f8fafc; border: 1px solid #334155;
-  border-radius: 14px; font-size: 22px; cursor: pointer; touch-action: manipulation;
-}
-.move:active { background: #38bdf8; color: #070b14; }
+.orb-box { position: relative; width: 215px; height: 215px; display: flex; align-items: center; justify-content: center; }
+.ring { position: absolute; border-radius: 50%; border: 2px solid rgba(56,189,248,0.25); pointer-events: none; }
+.r1 { width: 192px; height: 192px; border-top-color: #38bdf8; animation: spin 12s linear infinite; }
+.r2 { width: 215px; height: 215px; border-bottom-color: #818cf8; border-style: dashed; animation: spin 18s linear infinite reverse; }
+#talkBtn { position: relative; z-index: 5; width: 164px; height: 164px; border-radius: 50%; border: none; background: radial-gradient(circle at 30% 30%, #38bdf8, #1d4ed8 70%, #0f172a 100%); box-shadow: 0 0 40px rgba(56,189,248,0.45), inset 0 0 20px rgba(255,255,255,0.3); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+#talkBtn.listening { background: radial-gradient(circle at 30% 30%, #34d399, #059669 75%, #064e3b 100%); box-shadow: 0 0 55px rgba(52,211,153,0.8); }
+#talkBtn.thinking { background: radial-gradient(circle at 30% 30%, #c084fc, #6d28d9 75%, #2e1065 100%); box-shadow: 0 0 55px rgba(192,132,252,0.8); }
+#talkBtn.speaking { background: radial-gradient(circle at 30% 30%, #22d3ee, #0284c7 75%, #0c4a6e 100%); box-shadow: 0 0 65px rgba(34,211,238,0.9); }
+.bars { display: flex; align-items: center; gap: 5px; height: 34px; margin-bottom: 8px; pointer-events: none; }
+.bar { width: 5px; height: 14px; background: #fff; border-radius: 4px; }
+#talkBtn.listening .bar, #talkBtn.speaking .bar { animation: eq 0.45s ease-in-out infinite alternate; }
+#talkBtn.thinking .bar { animation: eq 0.8s ease-in-out infinite alternate; }
+.bar:nth-child(2) { animation-delay: 0.1s; height: 22px; } .bar:nth-child(3) { animation-delay: 0.2s; height: 30px; } .bar:nth-child(4) { animation-delay: 0.15s; height: 20px; }
+#orbText { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; pointer-events: none; }
+.dpad { display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 56px); gap: 8px; }
+.move { background: rgba(30,41,59,0.85); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); border-radius: 16px; font-size: 20px; cursor: pointer; touch-action: manipulation; }
+.move:active { background: #38bdf8; color: #060911; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes eq { 0% { height: 8px; } 100% { height: 32px; } }
 </style>
 </head>
 <body>
 <div id="screen">
   <div class="header">
-    <div><span class="title">HOMEWING</span><span id="status">READY</span></div>
+    <div><span class="title">HOMEWING</span><span id="status">AI COMPANION • READY</span></div>
     <button id="connectBtn" type="button">Connect Bot</button>
   </div>
   <div class="main">
-    <button id="talkBtn" type="button">
-      <span class="mic">🎤</span>
-      <span id="orbText">Tap to Speak</span>
-    </button>
+    <div class="orb-box">
+      <div class="ring r1"></div><div class="ring r2"></div>
+      <button id="talkBtn" type="button">
+        <div class="bars"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+        <span id="orbText">Tap to Speak</span>
+      </button>
+    </div>
     <div class="dpad">
       <div></div><button class="move" type="button" data-cmd="forward">▲</button><div></div>
       <button class="move" type="button" data-cmd="left">◀</button><button class="move" type="button" data-cmd="stop">■</button><button class="move" type="button" data-cmd="right">▶</button>
@@ -74,110 +58,46 @@ html, body {
   </div>
 </div>
 <script>
-var bleChar = null;
-var SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-var CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-var statusEl = document.getElementById("status");
-var talkBtn = document.getElementById("talkBtn");
-var orbText = document.getElementById("orbText");
-var connectBtn = document.getElementById("connectBtn");
-
-function setMode(mode, label, st) {
-  talkBtn.className = mode;
-  orbText.textContent = label;
-  statusEl.textContent = st;
-}
-
-function sendBot(cmd) {
-  if (!bleChar) return;
-  bleChar.writeValue(new TextEncoder().encode(cmd)).catch(function(){});
-}
-
+var bleChar = null, SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+var statusEl = document.getElementById("status"), talkBtn = document.getElementById("talkBtn"), orbText = document.getElementById("orbText"), connectBtn = document.getElementById("connectBtn");
+function setMode(m, l, s) { talkBtn.className = m; orbText.textContent = l; statusEl.textContent = s; }
+function sendBot(c) { if (bleChar) bleChar.writeValue(new TextEncoder().encode(c)).catch(function(){}); }
 connectBtn.onclick = function() {
   statusEl.textContent = "SCANNING...";
   navigator.bluetooth.requestDevice({ filters: [{ name: "CompanionBot" }], optionalServices: [SVC] })
-    .then(function(d) { return d.gatt.connect(); })
-    .then(function(g) { return g.getPrimaryService(SVC); })
-    .then(function(s) { return s.getCharacteristic(CHR); })
-    .then(function(c) {
-      bleChar = c;
-      connectBtn.textContent = "Connected";
-      connectBtn.className = "ok";
-      statusEl.textContent = "BOT LINKED";
-    })
-    .catch(function() { statusEl.textContent = "READY"; });
+    .then(function(d) { return d.gatt.connect(); }).then(function(g) { return g.getPrimaryService(SVC); }).then(function(s) { return s.getCharacteristic(CHR); })
+    .then(function(c) { bleChar = c; connectBtn.textContent = "Connected ●"; connectBtn.className = "ok"; statusEl.textContent = "HOMEWING LINKED • READY"; })
+    .catch(function() { statusEl.textContent = "AI COMPANION • READY"; });
 };
-
-var moves = document.querySelectorAll(".move");
-for (var i = 0; i < moves.length; i++) {
-  (function(btn) {
-    var cmd = btn.getAttribute("data-cmd");
-    btn.onpointerdown = function(e) { e.preventDefault(); sendBot(cmd); };
-    btn.onpointerup = btn.onpointerleave = function(e) { e.preventDefault(); if (cmd !== "stop") sendBot("stop"); };
-  })(moves[i]);
-}
-
+document.querySelectorAll(".move").forEach(function(btn) {
+  var cmd = btn.getAttribute("data-cmd");
+  btn.onpointerdown = function(e) { e.preventDefault(); sendBot(cmd); };
+  btn.onpointerup = btn.onpointerleave = function(e) { e.preventDefault(); if (cmd !== "stop") sendBot("stop"); };
+});
 function speakOut(text) {
   window.speechSynthesis.cancel();
-  var u = new SpeechSynthesisUtterance(text);
-  u.pitch = 1.1;
-  u.rate = 1.03;
-  var safety = setTimeout(function() { setMode("", "Tap to Speak", "READY"); }, 8000);
-  u.onend = u.onerror = function() { clearTimeout(safety); setMode("", "Tap to Speak", "READY"); };
+  var u = new SpeechSynthesisUtterance(text); u.pitch = 1.1; u.rate = 1.03;
+  var safe = setTimeout(function() { setMode("", "Tap to Speak", "AI COMPANION • READY"); }, Math.max(3000, text.length * 80));
+  u.onend = u.onerror = function() { clearTimeout(safe); setMode("", "Tap to Speak", "AI COMPANION • READY"); };
   window.speechSynthesis.speak(u);
 }
-
 talkBtn.onclick = function() {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    alert("Please open in Google Chrome.");
-    return;
-  }
+  if (!SR) return alert("Please open in Google Chrome.");
   window.speechSynthesis.cancel();
-  var rec = new SR();
-  rec.lang = "en-US";
-  rec.interimResults = false;
-
-  setMode("listening", "Listening...", "LISTENING");
-
+  var rec = new SR(); rec.lang = "en-US"; rec.interimResults = false;
+  setMode("listening", "Listening...", "LISTENING...");
   rec.onresult = function(ev) {
     var said = ev.results.item(0).item(0).transcript;
-    setMode("thinking", "Thinking...", "ASKING GEMINI");
-
-    fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: said })
-    })
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      var reply = data.reply || "I am Homewing!";
-      var act = data.action || "happy";
-      sendBot(act);
-      setMode("speaking", "Speaking...", "MOOD: " + act.toUpperCase());
-      speakOut(reply);
-    })
-    .catch(function() {
-      setMode("speaking", "Speaking...", "RETRY");
-      speakOut("I am Homewing. Please ask me again.");
-    });
+    setMode("thinking", "Thinking...", "PROCESSING...");
+    fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: said }) })
+      .then(function(r) { return r.json(); })
+      .then(function(d) { sendBot(d.action || "happy"); setMode("speaking", "Speaking...", "MOOD: " + (d.action || "HAPPY").toUpperCase()); speakOut(d.reply || "I am Homewing!"); })
+      .catch(function() { setMode("speaking", "Speaking...", "RETRY"); speakOut("I am Homewing. Please ask me again."); });
   };
-
-  rec.onerror = function(e) {
-    setMode("", "Tap to Speak", "MIC: " + e.error);
-  };
-
-  rec.onend = function() {
-    if (talkBtn.className === "listening") {
-      setMode("", "Tap to Speak", "READY");
-    }
-  };
-
-  try {
-    rec.start();
-  } catch (err) {
-    setMode("", "Tap to Speak", "READY");
-  }
+  rec.onerror = function() { setMode("", "Tap to Speak", "AI COMPANION • READY"); };
+  rec.onend = function() { if (talkBtn.className === "listening") setMode("", "Tap to Speak", "AI COMPANION • READY"); };
+  try { rec.start(); } catch (e) { setMode("", "Tap to Speak", "AI COMPANION • READY"); }
 };
 </script>
 </body>
