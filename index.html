@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Companion Bot</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 100vh;
+    }
+    .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    #connectBtn {
+      background: #2563eb; color: white; border: none;
+      padding: 10px 16px; border-radius: 10px; font-weight: bold; font-size: 14px;
+    }
+    #status { font-size: 14px; color: #94a3b8; }
+    #transcript {
+      background: #1e293b; width: 100%; min-height: 80px;
+      border-radius: 14px; padding: 12px; font-size: 15px; line-height: 1.4;
+      margin: 10px 0; overflow-y: auto;
+    }
+    #talkBtn {
+      background: #10b981; color: white; border: none;
+      width: 100%; padding: 20px; border-radius: 16px;
+      font-size: 22px; font-weight: bold; margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    }
+    #talkBtn:active { background: #059669; transform: scale(0.98); }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 80px);
+      grid-template-rows: repeat(3, 65px);
+      gap: 8px;
+      justify-content: center;
+    }
+    .drive-btn {
+      background: #334155; color: white; border: none;
+      border-radius: 14px; font-size: 24px; font-weight: bold;
+    }
+    .drive-btn:active { background: #38bdf8; color: #0f172a; }
+    .empty { visibility: hidden; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <button id="connectBtn">Connect Bot</button>
+    <span id="status">Disconnected</span>
+  </div>
+
+  <div id="transcript">Tap "Connect Bot", then tap "Tap &amp; Speak" to talk!</div>
+
+  <button id="talkBtn">🎤 Tap &amp; Speak</button>
+
+  <div class="dpad">
+    <div class="empty"></div>
+    <button class="drive-btn" data-cmd="forward">▲</button>
+    <div class="empty"></div>
+    <button class="drive-btn" data-cmd="left">◀</button>
+    <button class="drive-btn" data-cmd="stop">■</button>
+    <button class="drive-btn" data-cmd="right">▶</button>
+    <div class="empty"></div>
+    <button class="drive-btn" data-cmd="backward">▼</button>
+    <div class="empty"></div>
+  </div>
+
+  <script>
+    let bleCharacteristic = null;
+    const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const CHAR_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+    document.getElementById('connectBtn').onclick = async () => {
+      try {
+        document.getElementById('status').innerText = "Scanning...";
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: 'CompanionBot' }],
+          optionalServices: [SERVICE_UUID]
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        bleCharacteristic = await service.getCharacteristic(CHAR_UUID);
+        document.getElementById('status').innerText = "Connected ✅";
+        document.getElementById('connectBtn').style.background = "#16a34a";
+      } catch (err) {
+        document.getElementById('status').innerText = "BLE Failed";
+      }
+    };
+
+    async function sendToRobot(cmd) {
+      if (!bleCharacteristic) return;
+      try {
+        const encoder = new TextEncoder();
+        await bleCharacteristic.writeValue(encoder.encode(cmd));
+      } catch (e) {
+        console.log("BLE write busy", e);
+      }
+    }
+
+    document.querySelectorAll('.drive-btn').forEach(btn => {
+      const cmd = btn.getAttribute('data-cmd');
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sendToRobot(cmd);
+      });
+      btn.addEventListener('pointerup', (e) => {
+        e.preventDefault();
+        if (cmd !== 'stop') sendToRobot('stop');
+      });
+      btn.addEventListener('pointerleave', () => {
+        if (cmd !== 'stop') sendToRobot('stop');
+      });
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+
+    document.getElementById('talkBtn').onclick = () => {
+      try {
+        recognition.start();
+        document.getElementById('status').innerText = "Listening... 👂";
+      } catch (e) {}
+    };
+
+    recognition.onresult = async (event) => {
+      const userSpeech = event.results[0][0].transcript;
+      const box = document.getElementById('transcript');
+      box.innerHTML = `<b>You:</b> ${userSpeech}<br><i>Thinking...</i>`;
+      document.getElementById('status').innerText = "Thinking... 🧠";
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: userSpeech })
+        });
+        const data = await res.json();
+
+        box.innerHTML = `<b>You:</b> ${userSpeech}<br><b>Bot:</b> ${data.reply}`;
+        document.getElementById('status').innerText = `Mood: ${data.action}`;
+
+        await sendToRobot(data.action);
+
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(data.reply);
+        utterance.pitch = 1.15;
+        utterance.rate = 1.0;
+        window.speechSynthesis.speak(utterance);
+      } catch (err) {
+        box.innerHTML += `<br><span style="color:#f87171;">Network error talking to Gemini.</span>`;
+      }
+    };
+  </script>
+</body>
+</html>
