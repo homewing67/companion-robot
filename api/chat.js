@@ -10,59 +10,41 @@ export default async function handler(req, res) {
     return res.status(500).json({ reply: "API key missing.", action: "surprised" });
   }
 
+  const systemInstruction = `Your name is Homewing, the AI companion. You are a friendly physical robot built for a school science fair.
+  Your mission is to bring AI off mobile screens and into a physical, moving companion.
+  Always keep your answers concise (1 to 2 short sentences) so you respond fast and sound natural out loud.
+  Reply ONLY in valid JSON with two keys:
+  "reply": "your spoken answer",
+  "action": one of ["happy", "surprised", "spin", "nod", "dance"]`;
+
   const host = ["generativelanguage", "googleapis", "com"].join(".");
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
 
-  try {
-    // 1. Ask Google which Flash models are active on this API key
-    const listRes = await fetch(`https://${host}/v1beta/models?key=${apiKey}`);
-    const listData = await listRes.json();
-
-    if (!listRes.ok || !listData.models) {
-      return res.status(200).json({
-        reply: "Key check failed: " + (listData.error?.message || "Invalid key"),
-        action: "surprised"
-      });
-    }
-
-    const flashModels = listData.models
-      .filter(m => m.name.includes("flash") && m.supportedGenerationMethods?.includes("generateContent"))
-      .map(m => m.name);
-
-    const systemInstruction = `You are a friendly physical companion robot at a school science fair.
-    Keep answers very short (1 sentence) so you speak immediately.
-    Reply in valid JSON with two keys:
-    "reply": "your spoken answer",
-    "action": one of ["happy", "surprised", "spin", "nod", "dance"]`;
-
-    let lastError = "No flash model responded";
-
-    // 2. Try the available Flash models until one succeeds
-    for (const modelName of flashModels) {
-      const endpoint = `https://${host}/v1beta/${modelName}:generateContent?key=${apiKey}`;
+  for (const model of models) {
+    try {
+      const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${apiKey}`;
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `${systemInstruction}\n\nQuestion: ${prompt}` }] }],
-          generationConfig: { responseMimeType: "application/json" }
+          contents: [{ parts: [{ text: `${systemInstruction}\n\nVisitor asked: ${prompt}` }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            maxOutputTokens: 120
+          }
         })
       });
 
       const data = await response.json();
-      if (response.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
-        return res.status(200).json(JSON.parse(data.candidates[0].content.parts[0].text));
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (response.ok && text) {
+        return res.status(200).json(JSON.parse(text));
       }
-      lastError = `${modelName}: ${data.error?.message || "Busy"}`;
-    }
-
-    return res.status(200).json({
-      reply: "Debug: " + lastError,
-      action: "surprised"
-    });
-  } catch (err) {
-    return res.status(200).json({
-      reply: "Server error: " + err.message,
-      action: "surprised"
-    });
+    } catch (err) {}
   }
+
+  return res.status(200).json({
+    reply: "I am Homewing, your AI companion! Could you repeat that one more time?",
+    action: "happy"
+  });
 }
