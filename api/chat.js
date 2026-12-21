@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   }
 
   const { prompt } = req.body;
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
 
   if (!apiKey) {
     return res.status(500).json({
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
 
   try {
     const host = ["generativelanguage", "googleapis", "com"].join(".");
-    const path = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
+    const path = "/v1beta/models/gemini-2.0-flash:generateContent?key=";
     const endpoint = "https://" + host + path + apiKey;
 
     const response = await fetch(endpoint, {
@@ -35,11 +35,20 @@ export default async function handler(req, res) {
     });
 
     const data = await response.json();
+
+    if (!response.ok || !data.candidates) {
+      const errMsg = data.error?.message || "Unknown API error";
+      return res.status(200).json({
+        reply: "Gemini error: " + errMsg,
+        action: "surprised"
+      });
+    }
+
     const rawText = data.candidates[0].content.parts[0].text;
     res.status(200).json(JSON.parse(rawText));
   } catch (error) {
     res.status(500).json({
-      reply: "Oops, I had a tiny connection hiccup. Please ask me again!",
+      reply: "Server error: " + error.message,
       action: "surprised"
     });
   }
