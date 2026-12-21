@@ -1,3 +1,5 @@
+let fastModel = null;
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -7,7 +9,7 @@ export default async function handler(req, res) {
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
 
   if (!apiKey) {
-    return res.status(200).json({ reply: "API key is missing in Vercel.", action: "surprised" });
+    return res.status(200).json({ reply: "API key missing in Vercel.", action: "surprised" });
   }
   if (!prompt) {
     return res.status(200).json({ reply: "Please ask me something!", action: "happy" });
@@ -28,41 +30,54 @@ export default async function handler(req, res) {
       .trim();
   }
 
-  const targets = [
-    { model: "gemini-2.5-flash-lite", cfg: { maxOutputTokens: 200, temperature: 0.5 } },
-    { model: "gemini-2.5-flash", cfg: { maxOutputTokens: 200, temperature: 0.5, thinkingConfig: { thinkingBudget: 0 } } }
-  ];
-
-  for (let i = 0; i < targets.length; i++) {
-    const controller = new AbortController();
-    const timer = setTimeout(function () { controller.abort(); }, 4500);
-
-    try {
-      const r = await fetch("https://" + host + "/v1beta/models/" + targets[i].model + ":generateContent?key=" + apiKey, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: sys + "\n\nQuestion: " + prompt }] }],
-          generationConfig: targets[i].cfg
+  try {
+    if (!fastModel) {
+      const lr = await fetch("https://" + host + "/v1beta/models?key=" + apiKey);
+      const ld = await lr.json();
+      const list = (ld.models || [])
+        .filter(function (m) {
+          const n = m.name || "";
+          const ok = (m.supportedGenerationMethods || []).indexOf("generateContent") !== -1;
+          return ok && n.indexOf("flash") !== -1 && n.indexOf("image") === -1 && n.indexOf("audio") === -1 && n.indexOf("tts") === -1 && n.indexOf("thinking") === -1;
         })
-      });
-      clearTimeout(timer);
+        .map(function (m) { return m.name; });
 
-      const data = await r.json();
-      const parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
-      const raw = Array.isArray(parts) ? parts.map(function (p) { return p.text || ""; }).join(" ").trim() : "";
-
-      if (r.ok && raw) {
-        const moodMatch = raw.match(/\[MOOD:(happy|surprised|spin|nod|dance)\]/i);
-        const action = moodMatch ? moodMatch[1].toLowerCase() : "happy";
-        const reply = cleanForSpeech(raw);
-        return res.status(200).json({ reply: reply || "I am Homewing!", action: action });
-      }
-    } catch (e) {
-      clearTimeout(timer);
+      // Pick fastest lite or stable flash model first
+      fastModel =
+        list.find(function (n) { return n.indexOf("lite") !== -1 && n.indexOf("preview") === -1; }) ||
+        list.find(function (n) { return n.indexOf("preview") === -1 && n.indexOf("exp") === -1; }) ||
+        list[0];
     }
-  }
 
-  return res.status(200).json({ reply: "I am Homewing! Please ask me once more.", action: "happy" });
+    if (!fastModel) {
+      return res.status(200).json({ reply: "No active Flash model found on your API key.", action: "surprised" });
+    }
+
+    const r = await fetch("https://" + host + "/v1beta/" + fastModel + ":generateContent?key=" + apiKey, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: sys + "\n\nQuestion: " + prompt }] }],
+        generationConfig: { maxOutputTokens: 800, temperature: 0.5 }
+      })
+    });
+
+    const data = await r.json();
+    const parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+    const raw = Array.isArray(parts) ? parts.map(function (p) { return p.text || ""; }).join(" ").trim() : "";
+
+    if (r.ok && raw) {
+      const moodMatch = raw.match(/\[MOOD:(happy|surprised|spin|nod|dance)\]/i);
+      const action = moodMatch ? moodMatch[1].toLowerCase() : "happy";
+      const reply = cleanForSpeech(raw);
+      return res.status(200).json({ reply: reply || "I am Homewing!", action: action });
+    }
+
+    const err = (data.error && data.error.message) || "Model busy";
+    fastModel = null;
+    return res.status(200).json({ reply: "Homewing notice: " + err, action: "surprised" });
+  } catch (e) {
+    fastModel = null;
+    return res.status(200).json({ reply: "Network error: " + e.message, action: "surprised" });
+  }
 }
