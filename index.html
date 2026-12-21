@@ -19,25 +19,10 @@
       min-height: 100vh;
       overflow: hidden;
     }
-    .top-bar {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
     .brand { display: flex; flex-direction: column; }
-    .brand-title {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 1.8px;
-      color: #38bdf8;
-    }
-    #status {
-      font-size: 12px;
-      color: #94a3b8;
-      letter-spacing: 0.5px;
-      margin-top: 2px;
-    }
+    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: 1.8px; color: #38bdf8; }
+    #status { font-size: 12px; color: #94a3b8; letter-spacing: 0.5px; margin-top: 2px; }
     #connectBtn {
       background: rgba(37, 99, 235, 0.2);
       color: #60a5fa;
@@ -52,19 +37,8 @@
       color: #34d399;
       border-color: rgba(52, 211, 153, 0.5);
     }
-    .core-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 10px 0;
-    }
-    .ring {
-      position: absolute;
-      border-radius: 50%;
-      border: 2px solid rgba(56, 189, 248, 0.25);
-      pointer-events: none;
-    }
+    .core-wrapper { position: relative; display: flex; align-items: center; justify-content: center; margin: 10px 0; }
+    .ring { position: absolute; border-radius: 50%; border: 2px solid rgba(56, 189, 248, 0.25); pointer-events: none; }
     .ring-1 { width: 225px; height: 225px; animation: spinSlow 12s linear infinite; border-top-color: #38bdf8; }
     .ring-2 { width: 250px; height: 250px; animation: spinReverse 18s linear infinite; border-bottom-color: #818cf8; border-style: dashed; }
     #talkBtn {
@@ -99,36 +73,15 @@
       box-shadow: 0 0 65px rgba(34, 211, 238, 0.9), inset 0 0 25px rgba(255, 255, 255, 0.5);
       animation: speakWave 0.45s ease-in-out infinite alternate;
     }
-    .bars {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      height: 36px;
-      margin-bottom: 8px;
-    }
-    .bar {
-      width: 5px;
-      height: 12px;
-      background: #ffffff;
-      border-radius: 4px;
-    }
+    .bars { display: flex; align-items: center; gap: 5px; height: 36px; margin-bottom: 8px; }
+    .bar { width: 5px; height: 12px; background: #ffffff; border-radius: 4px; }
     body.listening .bar, body.speaking .bar { animation: eq 0.5s ease-in-out infinite alternate; }
     .bar:nth-child(2) { animation-delay: 0.1s; height: 22px; }
     .bar:nth-child(3) { animation-delay: 0.2s; height: 30px; }
     .bar:nth-child(4) { animation-delay: 0.15s; height: 20px; }
     .bar:nth-child(5) { animation-delay: 0.05s; height: 14px; }
-    .orb-label {
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    .dpad {
-      display: grid;
-      grid-template-columns: repeat(3, 72px);
-      grid-template-rows: repeat(3, 56px);
-      gap: 8px;
-    }
+    .orb-label { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 56px); gap: 8px; }
     .drive-btn {
       background: rgba(30, 41, 59, 0.7);
       color: #cbd5e1;
@@ -136,11 +89,7 @@
       border-radius: 16px;
       font-size: 20px;
     }
-    .drive-btn:active {
-      background: #38bdf8;
-      color: #060911;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);
-    }
+    .drive-btn:active { background: #38bdf8; color: #060911; box-shadow: 0 0 18px rgba(56, 189, 248, 0.6); }
     .empty { visibility: hidden; }
     @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
     @keyframes pulseFast { 0%, 100% { transform: scale(0.98); } 50% { transform: scale(1.06); } }
@@ -164,11 +113,7 @@
     <div class="ring ring-2"></div>
     <button id="talkBtn">
       <div class="bars">
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
-        <div class="bar"></div>
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
       </div>
       <span class="orb-label" id="orbLabel">Tap to Speak</span>
     </button>
@@ -188,6 +133,7 @@
 
   <script>
     let bleCharacteristic = null;
+    let isBusy = false;
     const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const CHAR_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
@@ -201,12 +147,26 @@
       orbLabel.innerText = labelText;
     }
 
-    function haptic(ms = 30) {
-      if (navigator.vibrate) navigator.vibrate(ms);
+    function resetReady() {
+      isBusy = false;
+      setState('', 'AI COMPANION • READY', 'Tap to Speak');
+    }
+
+    function speakText(text) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.pitch = 1.1;
+      utterance.rate = 1.03;
+
+      // Safety timer in case Android Chrome fails to fire onend
+      const fallbackTimer = setTimeout(resetReady, Math.max(3000, text.length * 80));
+      utterance.onend = () => { clearTimeout(fallbackTimer); resetReady(); };
+      utterance.onerror = () => { clearTimeout(fallbackTimer); resetReady(); };
+
+      window.speechSynthesis.speak(utterance);
     }
 
     connectBtn.onclick = async () => {
-      haptic(40);
       try {
         statusEl.innerText = "SCANNING FOR HOMEWING...";
         const device = await navigator.bluetooth.requestDevice({
@@ -233,57 +193,54 @@
 
     document.querySelectorAll('.drive-btn').forEach(btn => {
       const cmd = btn.getAttribute('data-cmd');
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); haptic(25); sendToRobot(cmd); });
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); sendToRobot(cmd); });
       btn.addEventListener('pointerup', (e) => { e.preventDefault(); if (cmd !== 'stop') sendToRobot('stop'); });
       btn.addEventListener('pointerleave', () => { if (cmd !== 'stop') sendToRobot('stop'); });
     });
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US';
+    const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+    if (recognition) {
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+    }
 
     document.getElementById('talkBtn').onclick = () => {
-      haptic(45);
+      if (!recognition) {
+        alert("Please open this page in Google Chrome on Android.");
+        return;
+      }
+      if (isBusy) {
+        try { recognition.abort(); } catch (e) {}
+        resetReady();
+        return;
+      }
       try {
         window.speechSynthesis.cancel();
         recognition.start();
         setState('listening', 'LISTENING...', 'Listening');
-      } catch (e) {}
-    };
-
-    recognition.onend = () => {
-      if (document.body.className === 'listening') {
-        setState('', 'AI COMPANION • READY', 'Tap to Speak');
+      } catch (e) {
+        resetReady();
       }
     };
 
-    recognition.onresult = async (event) => {
-      const userSpeech = event.results[0][0].transcript;
-      setState('thinking', 'PROCESSING...', 'Thinking');
+    if (recognition) {
+      recognition.onerror = () => resetReady();
+      recognition.onend = () => {
+        if (document.body.className === 'listening') resetReady();
+      };
 
-      try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: userSpeech })
-        });
-        const data = await res.json();
+      recognition.onresult = async (event) => {
+        const userSpeech = event.results[0][0].transcript;
+        isBusy = true;
+        setState('thinking', 'PROCESSING...', 'Thinking');
 
-        await sendToRobot(data.action);
-        setState('speaking', 'MOOD: ' + data.action.toUpperCase(), 'Speaking');
+        const controller = new AbortController();
+        const fetchTimeout = setTimeout(() => controller.abort(), 12000);
 
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(data.reply);
-        utterance.pitch = 1.12;
-        utterance.rate = 1.03;
-        utterance.onend = () => {
-          setState('', 'AI COMPANION • READY', 'Tap to Speak');
-        };
-        window.speechSynthesis.speak(utterance);
-      } catch (err) {
-        setState('', 'CONNECTION RETRY', 'Tap to Speak');
-      }
-    };
-  </script>
-</body>
-</html>
+        try {
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
