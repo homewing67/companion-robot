@@ -40,7 +40,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 <body>
 <div id="screen">
   <div class="header">
-    <div><span class="title">HOMEWING</span><span id="status">V4 READY</span></div>
+    <div><span class="title">HOMEWING</span><span id="status">V5 READY</span></div>
     <div class="btns"><button id="keyBtn" class="top-btn" type="button">API Key</button><button id="connectBtn" class="top-btn" type="button">Connect Bot</button></div>
   </div>
   <div class="main">
@@ -64,12 +64,12 @@ kb.onclick = () => { const k = prompt("Paste Gemini API key:", localStorage.getI
 if (localStorage.getItem("hw_key")) kb.className = "top-btn ok";
 const pickVoice = () => { const v = speechSynthesis.getVoices() || []; voice = v.find(x => /google us english|google uk english female|samantha|aria|jenny/i.test(x.name)) || v.find(x => /en/i.test(x.lang)) || v.item(0) || null; };
 speechSynthesis.onvoiceschanged = pickVoice; pickVoice();
-const setUI = (m, p, s) => { orb.className = m; pill.textContent = p; statusEl.textContent = s; };
+const setUI = (m, p, s) => { orb.className = m; pill.textContent = p; st.textContent = s; };
 const sendBot = c => { if (bleChar) bleChar.writeValue(new TextEncoder().encode(c)).catch(() => {}); };
-cb.onclick = async () => { try { st.textContent = "SCANNING..."; const d = await navigator.bluetooth.requestDevice({ filters: [{ name: "CompanionBot" }], optionalServices: [SVC] }); bleChar = await (await (await d.gatt.connect()).getPrimaryService(SVC)).getCharacteristic(CHR); cb.textContent = "Connected ●"; cb.className = "top-btn ok"; st.textContent = "LINKED"; } catch (e) { st.textContent = "V4 READY"; } };
+cb.onclick = async () => { try { st.textContent = "SCANNING..."; const d = await navigator.bluetooth.requestDevice({ filters: [{ name: "CompanionBot" }], optionalServices: [SVC] }); bleChar = await (await (await d.gatt.connect()).getPrimaryService(SVC)).getCharacteristic(CHR); cb.textContent = "Connected ●"; cb.className = "top-btn ok"; st.textContent = "LINKED"; } catch (e) { st.textContent = "V5 READY"; } };
 document.querySelectorAll(".move").forEach(b => { const c = b.dataset.cmd; b.onpointerdown = e => { e.preventDefault(); sendBot(c); }; b.onpointerup = b.onpointerleave = e => { e.preventDefault(); if (c !== "stop") sendBot("stop"); }; });
 const clean = s => s.replace(/\[MOOD:[^\]]+\]/gi, "").replace(/\$/g, "").replace(/\^2/g, " squared").replace(/\^3/g, " cubed").replace(/\^/g, " to the power of ").replace(/\+/g, " plus ").replace(/=/g, " equals ").replace(/[*#_`\\{}|<>]/g, "").replace(/\s+/g, " ").trim();
-const speak = txt => { speechSynthesis.cancel(); if (!voice) pickVoice(); setTimeout(() => { const u = new SpeechSynthesisUtterance(txt); if (voice) u.voice = voice; u.pitch = 1.05; const t = setTimeout(() => setUI("", "Tap to Talk", "V4 READY"), Math.max(4000, txt.length * 85)); u.onend = u.onerror = () => { clearTimeout(t); setUI("", "Tap to Talk", "V4 READY"); }; speechSynthesis.speak(u); }, 120); };
+const speak = txt => { speechSynthesis.cancel(); if (!voice) pickVoice(); setTimeout(() => { const u = new SpeechSynthesisUtterance(txt); if (voice) u.voice = voice; u.pitch = 1.05; const t = setTimeout(() => setUI("", "Tap to Talk", "V5 READY"), Math.max(4000, txt.length * 85)); u.onend = u.onerror = () => { clearTimeout(t); setUI("", "Tap to Talk", "V5 READY"); }; speechSynthesis.speak(u); }, 120); };
 async function ask(q) {
   const key = getKey(); if (!key) return { reply: "Tap API Key at top first.", action: "surprised" };
   const sys = "You are Homewing, a friendly physical AI companion robot at a school science fair. Answer in 1 to 2 short spoken sentences. NEVER use dollar signs, carets, asterisks, or math symbols; write math in plain words like a squared plus b squared equals c squared. Start with [MOOD:happy] or [MOOD:surprised] or [MOOD:spin] or [MOOD:nod] or [MOOD:dance] followed by your answer.";
