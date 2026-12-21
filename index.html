@@ -56,9 +56,21 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
   </div>
 </div>
 <script>
-var bleChar = null, isListening = false;
+var bleChar = null, isListening = false, preferredVoice = null;
 var SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b", CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 var statusEl = document.getElementById("status"), orb = document.getElementById("orb"), pill = document.getElementById("pill"), connectBtn = document.getElementById("connectBtn");
+
+function loadSmoothVoice() {
+  var voices = window.speechSynthesis.getVoices() || [];
+  preferredVoice =
+    voices.find(function(v) { return /female|samantha|victoria|karen|moira|tessa|zira|aria|jenny/i.test(v.name) && /en/i.test(v.lang); }) ||
+    voices.find(function(v) { return /google uk english female|google us english/i.test(v.name); }) ||
+    voices.find(function(v) { return /en-IN|en-GB|en-US/i.test(v.lang); }) ||
+    voices[0] || null;
+}
+window.speechSynthesis.onvoiceschanged = loadSmoothVoice;
+loadSmoothVoice();
+
 function setMode(m, pText, sText) { orb.className = m; pill.textContent = pText; statusEl.textContent = sText; }
 function sendBot(c) { if (bleChar) bleChar.writeValue(new TextEncoder().encode(c)).catch(function(){}); }
 connectBtn.onclick = function() {
@@ -75,8 +87,12 @@ document.querySelectorAll(".move").forEach(function(btn) {
 });
 function speakOut(text) {
   window.speechSynthesis.cancel();
+  if (!preferredVoice) loadSmoothVoice();
   setTimeout(function() {
-    var u = new SpeechSynthesisUtterance(text); u.pitch = 1.05; u.rate = 1.0;
+    var u = new SpeechSynthesisUtterance(text);
+    if (preferredVoice) u.voice = preferredVoice;
+    u.pitch = 1.15;
+    u.rate = 0.98;
     var safe = setTimeout(function() { setMode("", "Tap to Talk", "READY"); }, Math.max(4000, text.length * 85));
     u.onend = u.onerror = function() { clearTimeout(safe); setMode("", "Tap to Talk", "READY"); };
     window.speechSynthesis.speak(u);
