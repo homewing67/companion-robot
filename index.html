@@ -1,300 +1,159 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Homewing AI Companion</title>
-
-<style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-body {
-  min-height: 100vh;
-  background: #080b18;
-  color: white;
-  font-family: Arial, sans-serif;
-  display: flex;
-  justify-content: center;
-  padding: 24px 15px;
-}
-
-.app {
-  width: 100%;
-  max-width: 430px;
-  text-align: center;
-}
-
-h1 {
-  font-size: 32px;
-  margin: 15px 0 6px;
-  color: #8deaff;
-  letter-spacing: 2px;
-}
-
-.subtitle {
-  color: #8996b5;
-  margin-bottom: 35px;
-}
-
-.status {
-  font-size: 12px;
-  color: #72e9ff;
-  letter-spacing: 2px;
-  margin-bottom: 20px;
-}
-
-.orb {
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  margin: auto;
-  background: radial-gradient(circle at 35% 30%, #8ffaff, #2873dc 45%, #101b55 75%);
-  box-shadow: 0 0 35px #168cff, 0 0 90px #0757bd66;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  cursor: pointer;
-  transition: 0.3s;
-  border: 3px solid #8deaff;
-}
-
-.orb.listening {
-  animation: pulse 1s infinite alternate;
-  box-shadow: 0 0 45px #00eaff, 0 0 100px #00eaff;
-}
-
-.orb.thinking {
-  animation: pulse 0.5s infinite alternate;
-}
-
-.orb.speaking {
-  animation: pulse 0.8s infinite alternate;
-}
-
-@keyframes pulse {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
-}
-
-.mic {
-  font-size: 65px;
-}
-
-.tap {
-  margin-top: 22px;
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.message {
-  margin: 22px auto;
-  min-height: 65px;
-  padding: 16px;
-  background: #131b32;
-  border: 1px solid #25395f;
-  border-radius: 15px;
-  line-height: 1.5;
-  color: #d8eaff;
-  overflow-wrap: anywhere;
-}
-
-.buttons {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  margin: 18px 0;
-}
-
-button {
-  border: 1px solid #388cff;
-  background: #142a50;
-  color: white;
-  border-radius: 12px;
-  padding: 13px 17px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-button:active {
-  transform: scale(0.96);
-}
-
-.connect {
-  width: 100%;
-  background: #1269a9;
-  margin-bottom: 15px;
-}
-
-.dpad {
-  width: 190px;
-  margin: 25px auto;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.dpad button {
-  height: 55px;
-  font-size: 20px;
-  touch-action: none;
-  user-select: none;
-}
-
-.dpad .stop {
-  background: #8a253a;
-  border-color: #ff526d;
-}
-
-.robot-status {
-  color: #7d91b8;
-  font-size: 13px;
-  margin-top: 10px;
-}
-
-footer {
-  margin-top: 25px;
-  font-size: 11px;
-  color: #53617e;
-}
-</style>
-</head>
-
-<body>
-<div class="app">
-
-  <h1>HOMEWING</h1>
-  <div class="subtitle">Your AI Companion Robot</div>
-
-  <div class="status" id="status">SYSTEM READY</div>
-
-  <div class="orb" id="orb" role="button" tabindex="0"
-       aria-label="Tap to speak">
-    <span class="mic">🎙️</span>
-  </div>
-
-  <div class="tap" id="tapText">TAP TO TALK</div>
-
-  <div class="message" id="message">
-    Hello! I'm Homewing. Ask me anything!
-  </div>
-
-  <div class="buttons">
-    <button onclick="stopSpeaking()">🔇 Stop Voice</button>
-    <button onclick="testVoice()">🔊 Test Voice</button>
-  </div>
-
-  <button class="connect" onclick="connectBluetooth()">
-    🔵 Connect Robot Bluetooth
-  </button>
-
-  <div class="robot-status" id="btStatus">
-    Robot: Not connected
-  </div>
-
-  <h3 style="margin-top:30px">Robot Movement</h3>
-
-  <div class="dpad">
-    <div></div>
-    <button data-command="forward">⬆️</button>
-    <div></div>
-
-    <button data-command="left">⬅️</button>
-    <button class="stop" data-command="stop">⏹</button>
-    <button data-command="right">➡️</button>
-
-    <div></div>
-    <button data-command="backward">⬇️</button>
-    <div></div>
-  </div>
-
-  <footer>HOMEWING AI · SCIENCE FAIR PROJECT</footer>
-
-</div>
-
 <script>
-const orb = document.getElementById("orb");
-const statusText = document.getElementById("status");
-const tapText = document.getElementById("tapText");
-const message = document.getElementById("message");
-const btStatus = document.getElementById("btStatus");
+var bleChar = null;
+var voice = null;
+var activeRec = null;
+var requestBusy = false;
 
-let busy = false;
-let activeRec = null;
-let device = null;
-let characteristic = null;
+var SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+var CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
-const SERVICE_UUID =
-  "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+var st = document.getElementById("status");
+var orb = document.getElementById("orb");
+var pill = document.getElementById("pill");
+var cb = document.getElementById("connectBtn");
 
-const CHARACTERISTIC_UUID =
-  "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+var allowedCommands = [
+  "forward", "backward", "left", "right", "stop",
+  "happy", "surprised", "spin", "nod", "dance"
+];
 
-const SpeechRecognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
+function pickVoice() {
+  if (!window.speechSynthesis) return;
 
-function setUI(mode, tap, status) {
-  orb.className = "orb " + mode;
-  tapText.textContent = tap;
-  statusText.textContent = status;
+  var voices = speechSynthesis.getVoices();
+
+  voice = voices.find(function(v) {
+    return /google us english|samantha|aria|jenny/i.test(v.name);
+  }) || voices.find(function(v) {
+    return /^en/i.test(v.lang);
+  }) || voices[0] || null;
 }
 
-function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    setUI("", "TAP TO TALK", "VOICE NOT SUPPORTED");
+if (window.speechSynthesis) {
+  speechSynthesis.onvoiceschanged = pickVoice;
+  pickVoice();
+}
+
+function setUI(mode, pillText, statusText) {
+  orb.className = mode;
+  pill.textContent = pillText;
+  st.textContent = statusText;
+}
+
+function sendBot(cmd) {
+  if (!bleChar || !allowedCommands.includes(cmd)) return;
+
+  bleChar.writeValue(
+    new TextEncoder().encode(cmd)
+  ).catch(function(err) {
+    console.error("Bluetooth error:", err);
+    st.textContent = "BOT SEND ERROR";
+  });
+}
+
+// Bluetooth connection
+cb.onclick = async function() {
+  if (!navigator.bluetooth) {
+    st.textContent = "NO BLUETOOTH";
+    return;
+  }
+
+  try {
+    st.textContent = "SCANNING...";
+
+    var device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: "CompanionBot" }],
+      optionalServices: [SVC]
+    });
+
+    var server = await device.gatt.connect();
+    var service = await server.getPrimaryService(SVC);
+    var characteristic = await service.getCharacteristic(CHR);
+
+    bleChar = characteristic;
+
+    cb.textContent = "Connected ●";
+    cb.className = "top-btn ok";
+    st.textContent = "LINKED";
+
+    device.addEventListener("gattserverdisconnected", function() {
+      bleChar = null;
+      cb.textContent = "Connect Bot";
+      cb.className = "top-btn";
+      st.textContent = "DISCONNECTED";
+    });
+
+  } catch (err) {
+    console.error("Bluetooth connection error:", err);
+    st.textContent = "CONNECT FAILED";
+  }
+};
+
+// Remote control
+document.querySelectorAll(".move").forEach(function(button) {
+  var command = button.getAttribute("data-cmd");
+
+  button.onpointerdown = function(e) {
+    e.preventDefault();
+
+    if (button.setPointerCapture) {
+      button.setPointerCapture(e.pointerId);
+    }
+
+    sendBot(command);
+  };
+
+  function stopMovement(e) {
+    if (e) e.preventDefault();
+
+    if (command !== "stop") {
+      sendBot("stop");
+    }
+  }
+
+  button.onpointerup = stopMovement;
+  button.onpointercancel = stopMovement;
+  button.onlostpointercapture = stopMovement;
+});
+
+// Text-to-speech
+function speak(txt) {
+  if (!window.speechSynthesis) {
+    setUI("", "Tap to Talk", "VOICE UNAVAILABLE");
     return;
   }
 
   speechSynthesis.cancel();
+  pickVoice();
 
-  const utterance = new SpeechSynthesisUtterance(text);
+  var utterance = new SpeechSynthesisUtterance(txt);
+
+  if (voice) utterance.voice = voice;
+
   utterance.lang = "en-US";
-  utterance.rate = 1;
   utterance.pitch = 1.05;
-  utterance.volume = 1;
+  utterance.rate = 1;
 
-  utterance.onstart = () => {
-    setUI("speaking", "HOMEWING IS SPEAKING", "SPEAKING");
+  utterance.onstart = function() {
+    setUI("speaking", "Speaking...", "SPEAKING");
   };
 
-  utterance.onend = () => {
-    busy = false;
-    setUI("", "TAP TO TALK", "SYSTEM READY");
+  utterance.onend = function() {
+    setUI("", "Tap to Talk", "READY");
   };
 
-  utterance.onerror = error => {
-    console.error("Speech error:", error);
-    busy = false;
-    setUI("", "TAP TO TALK", "VOICE ERROR");
+  utterance.onerror = function(err) {
+    console.error("Speech error:", err);
+    setUI("", "Tap to Talk", "READY");
   };
 
   speechSynthesis.speak(utterance);
 }
 
-function stopSpeaking() {
-  if ("speechSynthesis" in window) {
-    speechSynthesis.cancel();
-  }
-
-  busy = false;
-  setUI("", "TAP TO TALK", "SYSTEM READY");
-}
-
-function testVoice() {
-  if (busy) return;
-
-  busy = true;
-  speak("Hello! I am Homewing. My voice system is working.");
-}
-
+// Send message to your Vercel backend
 async function ask(question) {
-  const response = await fetch("/api/chat", {
+  var response = await fetch("/api/chat", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -304,235 +163,131 @@ async function ask(question) {
     })
   });
 
-  const data = await response.json().catch(() => ({}));
+  var data = await response.json().catch(function() {
+    return {};
+  });
 
   if (!response.ok) {
     throw new Error(
-      data.error || `API request failed: HTTP ${response.status}`
+      data.error || data.message || "HTTP " + response.status
     );
+  }
+
+  if (!data.reply) {
+    throw new Error(data.error || "The server returned no reply.");
   }
 
   return {
-    reply: data.reply || "I did not catch that.",
-    action: data.action || "happy"
+    reply: data.reply,
+    action: allowedCommands.includes(data.action)
+      ? data.action
+      : "happy"
   };
 }
 
-async function handleQuestion(question) {
-  setUI("thinking", "THINKING...", "CONNECTING TO AI");
+// Tap to talk
+async function handleTap(e) {
+  if (e) e.preventDefault();
 
-  message.textContent = "Homewing is thinking...";
+  // Let the user stop an active recording
+  if (activeRec) {
+    try {
+      activeRec.stop();
+    } catch (err) {}
 
-  try {
-    const data = await ask(question);
-
-    message.textContent = data.reply;
-
-    if (data.action) {
-      sendRobotCommand(data.action).catch(console.error);
-    }
-
-    speak(data.reply);
-
-  } catch (error) {
-    console.error("Homewing API error:", error);
-
-    message.textContent = "API ERROR: " + error.message;
-
-    busy = false;
-    setUI("", "TAP TO TALK", "API ERROR");
+    activeRec = null;
+    setUI("", "Tap to Talk", "READY");
+    return;
   }
-}
 
-function handleTap() {
-  if (busy) return;
+  // Don't start another request while one is running
+  if (requestBusy) return;
+
+  var SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    message.textContent =
-      "Speech recognition is not supported in this browser. Try Chrome.";
-    setUI("", "TAP TO TALK", "MIC NOT SUPPORTED");
+    setUI("", "Unsupported", "OPEN IN CHROME");
     return;
   }
 
-  if (!window.isSecureContext) {
-    message.textContent =
-      "Please open Homewing using its HTTPS website.";
-    setUI("", "TAP TO TALK", "HTTPS REQUIRED");
-    return;
+  if (window.speechSynthesis) {
+    speechSynthesis.cancel();
   }
 
-  busy = true;
+  var rec = new SpeechRecognition();
+  activeRec = rec;
 
-  const recognition = new SpeechRecognition();
-  activeRec = recognition;
+  rec.lang = "en-US";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
 
-  recognition.lang = "en-US";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
+  setUI("listening", "Listening...", "LISTENING");
 
-  recognition.onstart = () => {
-    setUI("listening", "LISTENING...", "MICROPHONE ON");
-    message.textContent = "I'm listening. Speak now!";
-  };
+  rec.onresult = async function(event) {
+    activeRec = null;
 
-  recognition.onresult = event => {
-    const question =
-      event.results[0][0].transcript.trim();
+    var transcript = event.results[0][0].transcript;
 
-    if (!question) {
-      busy = false;
-      setUI("", "TAP TO TALK", "NO SPEECH DETECTED");
+    if (!transcript || !transcript.trim()) {
+      setUI("", "Tap to Talk", "NO SPEECH DETECTED");
       return;
     }
 
-    message.textContent = "You: " + question;
-
-    handleQuestion(question);
-  };
-
-  recognition.onerror = event => {
-    console.error("Microphone error:", event.error);
-
-    busy = false;
-
-    message.textContent =
-      "Microphone error: " + event.error;
-
-    setUI("", "TAP TO TALK", "MIC ERROR");
-  };
-
-  recognition.onend = () => {
-    activeRec = null;
-
-    if (orb.classList.contains("listening")) {
-      busy = false;
-      setUI("", "TAP TO TALK", "SYSTEM READY");
-    }
-  };
-
-  try {
-    recognition.start();
-  } catch (error) {
-    console.error(error);
-    activeRec = null;
-    busy = false;
-    setUI("", "TAP TO TALK", "MIC ERROR");
-    message.textContent = error.message;
-  }
-}
-
-orb.addEventListener("click", handleTap);
-
-orb.addEventListener("keydown", event => {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    handleTap();
-  }
-});
-
-// BLUETOOTH
-
-async function connectBluetooth() {
-  if (!navigator.bluetooth) {
-    btStatus.textContent =
-      "Bluetooth not supported. Try Chrome on Android or desktop.";
-    return;
-  }
-
-  try {
-    btStatus.textContent = "Searching for robot...";
-
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ name: "CompanionBot" }],
-      optionalServices: [SERVICE_UUID]
-    });
-
-    device.addEventListener(
-      "gattserverdisconnected",
-      () => {
-        characteristic = null;
-        btStatus.textContent = "Robot: Disconnected";
-      }
-    );
-
-    const server = await device.gatt.connect();
-
-    const service = await server.getPrimaryService(
-      SERVICE_UUID
-    );
-
-    characteristic = await service.getCharacteristic(
-      CHARACTERISTIC_UUID
-    );
-
-    btStatus.textContent =
-      "Robot: Connected to " + device.name;
-
-  } catch (error) {
-    console.error("Bluetooth error:", error);
-    btStatus.textContent =
-      "Bluetooth error: " + error.message;
-  }
-}
-
-async function sendRobotCommand(command) {
-  if (!characteristic) return;
-
-  try {
-    const encoder = new TextEncoder();
-    const bytes = encoder.encode(command);
-
-    if (characteristic.writeValueWithResponse) {
-      await characteristic.writeValueWithResponse(bytes);
-    } else if (characteristic.writeValue) {
-      await characteristic.writeValue(bytes);
-    } else {
-      throw new Error("Bluetooth write is unavailable.");
-    }
-
-  } catch (error) {
-    console.error("Robot command error:", error);
-    btStatus.textContent = "Robot command failed";
-  }
-}
-
-// D-PAD CONTROLS
-
-document.querySelectorAll("[data-command]").forEach(button => {
-  const command = button.dataset.command;
-
-  let pressed = false;
-
-  async function startMove(event) {
-    event.preventDefault();
-
-    if (pressed) return;
-    pressed = true;
+    requestBusy = true;
+    setUI("thinking", "Thinking...", "THINKING");
 
     try {
-      button.setPointerCapture(event.pointerId);
-    } catch (_) {}
+      var result = await ask(transcript);
 
-    await sendRobotCommand(command);
-  }
+      sendBot(result.action);
 
-  async function stopMove(event) {
-    if (!pressed) return;
-    pressed = false;
+      setUI("speaking", "Speaking...", "REPLY READY");
+      speak(result.reply);
 
-    if (command !== "stop") {
-      await sendRobotCommand("stop");
+    } catch (err) {
+      console.error("Homewing API error:", err);
+
+      var message = String(err.message || "Unknown error")
+        .replace(/[<>]/g, "")
+        .slice(0, 55);
+
+      setUI("", message || "Tap to Talk", "API ERROR");
+    } finally {
+      requestBusy = false;
     }
+  };
+
+  rec.onerror = function(event) {
+    activeRec = null;
+
+    console.error("Microphone error:", event.error);
+
+    setUI(
+      "",
+      "Tap to Talk",
+      "MIC: " + String(event.error || "ERROR").toUpperCase()
+    );
+  };
+
+  rec.onend = function() {
+    activeRec = null;
+
+    if (orb.className === "listening") {
+      setUI("", "Tap to Talk", "READY");
+    }
+  };
+
+  try {
+    rec.start();
+  } catch (err) {
+    activeRec = null;
+    console.error("Recognition start error:", err);
+    setUI("", "Tap to Talk", "MIC START FAILED");
   }
+}
 
-  button.addEventListener("pointerdown", startMove);
-
-  button.addEventListener("pointerup", stopMove);
-  button.addEventListener("pointercancel", stopMove);
-  button.addEventListener("lostpointercapture", stopMove);
-});
-
+orb.addEventListener("pointerup", handleTap);
+pill.addEventListener("pointerup", handleTap);
 </script>
-</body>
-</html>
