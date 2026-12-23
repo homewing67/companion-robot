@@ -1,39 +1,658 @@
 
-async function processQuestion(question) {
-  if (busy || !question.trim()) return;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#050810">
+<title>Homewing AI Companion</title>
 
-  busy = true;
-  setUI("thinking", "Thinking...", "THINKING");
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  background: #050810;
+  color: #f8fafc;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+#screen {
+  min-height: 100dvh;
+  background: radial-gradient(circle at 35% 50%, #111d35, #050810 75%);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 24px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #38bdf8;
+}
+
+#status {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 5px;
+  font-weight: 700;
+}
+
+.top-btn {
+  background: rgba(56,189,248,.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56,189,248,.4);
+  padding: 9px 14px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.top-btn.ok {
+  background: rgba(16,185,129,.2);
+  color: #34d399;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 24px;
+  padding: 16px 0;
+}
+
+.orb-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+#orb {
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  border: none;
+  background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124);
+  box-shadow: 0 0 45px rgba(56,189,248,.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  animation: breathe 3s ease-in-out infinite;
+  touch-action: manipulation;
+}
+
+#orb.listening {
+  background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22);
+  box-shadow: 0 0 60px rgba(16,185,129,.8);
+}
+
+#orb.thinking {
+  background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b);
+}
+
+#orb.speaking {
+  background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49);
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  pointer-events: none;
+}
+
+.bar {
+  width: 6px;
+  height: 14px;
+  border-radius: 6px;
+  background: white;
+}
+
+.bar:nth-child(2) { height: 24px; }
+.bar:nth-child(3) { height: 34px; }
+.bar:nth-child(4) { height: 22px; }
+
+#orb.listening .bar,
+#orb.speaking .bar,
+#orb.thinking .bar {
+  animation: wave .4s ease-in-out infinite alternate;
+}
+
+#pill {
+  background: rgba(30,41,59,.9);
+  border: 1px solid rgba(148,163,184,.3);
+  color: #e2e8f0;
+  padding: 12px 24px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 66px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 8px;
+}
+
+.move {
+  background: rgba(15,23,42,.85);
+  color: #cbd5e1;
+  border: 1px solid rgba(148,163,184,.2);
+  border-radius: 16px;
+  font-size: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.move:active {
+  background: #38bdf8;
+  color: #050810;
+}
+
+.type-bar {
+  display: flex;
+  gap: 8px;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.type-bar input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(15,23,42,.9);
+  border: 1px solid rgba(148,163,184,.3);
+  color: #f8fafc;
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  outline: none;
+}
+
+.type-bar button {
+  background: #38bdf8;
+  color: #050810;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@keyframes breathe {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes wave {
+  from { height: 10px; }
+  to { height: 42px; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="screen">
+
+  <div class="header">
+    <div>
+      <span class="title">HOMEWING</span>
+      <span id="status">READY</span>
+    </div>
+
+    <button id="connectBtn" class="top-btn" type="button">
+      Connect Bot
+    </button>
+  </div>
+
+  <div class="main">
+
+    <div class="orb-area">
+
+      <button id="orb" type="button" aria-label="Tap to Talk">
+        <div class="wave">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </button>
+
+      <button id="pill" type="button">Tap to Talk</button>
+
+    </div>
+
+    <div class="dpad">
+      <div></div>
+      <button class="move" type="button" data-cmd="forward">▲</button>
+      <div></div>
+
+      <button class="move" type="button" data-cmd="left">◀</button>
+      <button class="move" type="button" data-cmd="stop">■</button>
+      <button class="move" type="button" data-cmd="right">▶</button>
+
+      <div></div>
+      <button class="move" type="button" data-cmd="backward">▼</button>
+      <div></div>
+    </div>
+
+  </div>
+
+  <form id="textForm" class="type-bar">
+    <input
+      id="textInput"
+      type="text"
+      placeholder="Or type a question..."
+      autocomplete="off"
+    >
+    <button id="askBtn" type="submit">Ask</button>
+  </form>
+
+</div>
+
+<script>
+"use strict";
+
+// ===================================
+// CONFIGURATION
+// ===================================
+
+const SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+const CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+// ===================================
+// ELEMENTS
+// ===================================
+
+const st = document.getElementById("status");
+const orb = document.getElementById("orb");
+const pill = document.getElementById("pill");
+const cb = document.getElementById("connectBtn");
+const textForm = document.getElementById("textForm");
+const textInput = document.getElementById("textInput");
+const askBtn = document.getElementById("askBtn");
+
+// ===================================
+// STATE
+// ===================================
+
+let bleChar = null;
+let bleDevice = null;
+let activeRec = null;
+let busy = false;
+let voice = null;
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+// ===================================
+// UI
+// ===================================
+
+function setUI(mode, buttonText, statusText) {
+  orb.className = mode;
+  pill.textContent = buttonText;
+  st.textContent = statusText;
+}
+
+// ===================================
+// TEXT TO SPEECH
+// ===================================
+
+function pickVoice() {
+  if (!window.speechSynthesis) return;
+
+  const voices = speechSynthesis.getVoices();
+
+  voice =
+    voices.find(v =>
+      /google.*english|samantha|aria|jenny/i.test(v.name)
+    ) ||
+    voices.find(v =>
+      v.lang.toLowerCase().startsWith("en")
+    ) ||
+    voices[0] ||
+    null;
+}
+
+if (window.speechSynthesis) {
+  speechSynthesis.onvoiceschanged = pickVoice;
+  pickVoice();
+}
+
+function unlockAudio() {
+  if (!window.speechSynthesis) return;
 
   try {
-    const data = await ask(question);
-    await speak(data.reply);
+    speechSynthesis.cancel();
+
+    const silent = new SpeechSynthesisUtterance("");
+    silent.volume = 0;
+
+    speechSynthesis.speak(silent);
   } catch (error) {
-    console.error("AI:", error);
-    setUI("", "Tap to Talk", "AI ERROR");
-    console.error(error.message);
-  } finally {
-    busy = false;
-    setUI("", "Tap to Talk", "READY");
+    console.error("Audio unlock:", error);
   }
 }
 
+function speak(text) {
+  return new Promise(resolve => {
+
+    if (!window.speechSynthesis) {
+      setUI("", "Tap to Talk", "TTS UNSUPPORTED");
+      resolve();
+      return;
+    }
+
+    speechSynthesis.cancel();
+    pickVoice();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    utterance.lang = "en-US";
+    utterance.rate = 1;
+    utterance.pitch = 1.05;
+
+    if (voice) {
+      utterance.voice = voice;
+    }
+
+    let finished = false;
+
+    function finish() {
+      if (finished) return;
+
+      finished = true;
+      clearTimeout(fallbackTimer);
+      resolve();
+    }
+
+    const fallbackTimer = setTimeout(() => {
+      speechSynthesis.cancel();
+      finish();
+    }, Math.max(6000, text.length * 80));
+
+    utterance.onstart = () => {
+      setUI("speaking", "Speaking...", "SPEAKING");
+    };
+
+    utterance.onend = () => {
+      finish();
+    };
+
+    utterance.onerror = error => {
+      console.error("Speech:", error);
+      finish();
+    };
+
+    try {
+      speechSynthesis.speak(utterance);
+    } catch (error) {
+      console.error("TTS:", error);
+      finish();
+    }
+  });
+}
+
+// ===================================
+// BLUETOOTH CONNECTION
+// ===================================
+
+async function connectBot() {
+  try {
+
+    if (!navigator.bluetooth) {
+      st.textContent = "BLUETOOTH UNSUPPORTED";
+      return;
+    }
+
+    st.textContent = "SCANNING...";
+
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ name: "CompanionBot" }],
+      optionalServices: [SVC]
+    });
+
+    bleDevice.addEventListener(
+      "gattserverdisconnected",
+      () => {
+        bleChar = null;
+
+        cb.textContent = "Connect Bot";
+        cb.classList.remove("ok");
+
+        st.textContent = "BOT DISCONNECTED";
+      }
+    );
+
+    const server = await bleDevice.gatt.connect();
+
+    const service = await server.getPrimaryService(SVC);
+
+    bleChar = await service.getCharacteristic(CHR);
+
+    cb.textContent = "Connected ●";
+    cb.classList.add("ok");
+
+    st.textContent = "BOT LINKED";
+
+  } catch (error) {
+    console.error("Bluetooth:", error);
+
+    st.textContent = "BT: " + error.message;
+  }
+}
+
+cb.addEventListener("click", connectBot);
+
+// ===================================
+// SEND ROBOT COMMAND
+// ===================================
+
+async function sendBot(command) {
+
+  if (!bleChar) return;
+
+  try {
+
+    const bytes = new TextEncoder().encode(command);
+
+    if (bleChar.properties.writeWithoutResponse) {
+      await bleChar.writeValueWithoutResponse(bytes);
+    } else {
+      await bleChar.writeValueWithResponse(bytes);
+    }
+
+  } catch (error) {
+    console.error("Bluetooth write:", error);
+    st.textContent = "BT WRITE ERROR";
+  }
+}
+
+// ===================================
+// DIRECTION CONTROLS
+// ===================================
+
+document.querySelectorAll(".move").forEach(button => {
+
+  const command = button.dataset.cmd;
+  let pressed = false;
+
+  button.addEventListener("pointerdown", event => {
+
+    event.preventDefault();
+
+    if (pressed) return;
+
+    pressed = true;
+
+    try {
+      button.setPointerCapture(event.pointerId);
+    } catch (_) {}
+
+    sendBot(command);
+  });
+
+  function release(event) {
+
+    if (!pressed) return;
+
+    event.preventDefault();
+
+    pressed = false;
+
+    if (command !== "stop") {
+      sendBot("stop");
+    }
+  }
+
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+  button.addEventListener("lostpointercapture", release);
+});
+
+// ===================================
+// AI API
+// ===================================
+
+async function ask(question) {
+
+  const response = await fetch("/api/chat", {
+    method: "POST",
+
+    headers: {
+      "Content-Type": "application/json"
+    },
+
+    body: JSON.stringify({
+      prompt: question
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || "Server error (" + response.status + ")"
+    );
+  }
+
+  if (!data.reply) {
+    throw new Error("Empty reply from /api/chat");
+  }
+
+  return {
+    reply: data.reply,
+    action: data.action || "happy"
+  };
+}
+
+// ===================================
+// PROCESS QUESTION
+// ===================================
+
+async function processQuestion(question) {
+
+  if (busy || !question || !question.trim()) return;
+
+  busy = true;
+  askBtn.disabled = true;
+
+  setUI("thinking", "Thinking...", "THINKING");
+
+  try {
+
+    const data = await ask(question);
+
+    await speak(data.reply);
+
+  } catch (error) {
+
+    console.error("AI:", error);
+
+    setUI("", "Tap to Talk", "AI ERROR");
+
+    console.error(error.message);
+
+  } finally {
+
+    busy = false;
+    askBtn.disabled = false;
+
+    if (!activeRec) {
+      setUI("", "Tap to Talk", "READY");
+    }
+  }
+}
+
+// ===================================
+// MICROPHONE / SPEECH RECOGNITION
+// ===================================
+
 function startListening() {
+
   if (busy) return;
 
   if (!SpeechRecognition) {
+
     setUI("", "Tap to Talk", "MIC NOT SUPPORTED");
+
+    console.error(
+      "SpeechRecognition is not supported by this browser."
+    );
+
     return;
   }
 
   if (activeRec) {
-    activeRec.stop();
+
+    try {
+      activeRec.stop();
+    } catch (_) {}
+
     return;
   }
 
   unlockAudio();
 
   const rec = new SpeechRecognition();
+
   activeRec = rec;
 
   rec.lang = "en-US";
@@ -42,72 +661,132 @@ function startListening() {
   rec.maxAlternatives = 1;
 
   let received = false;
+  let failed = false;
 
   rec.onstart = () => {
+
     setUI("listening", "Listening...", "LISTENING");
+
   };
 
   rec.onresult = async event => {
-    const transcript = event.results[0][0].transcript.trim();
+
+    const transcript =
+      event.results[0][0].transcript.trim();
 
     if (!transcript || received) return;
 
     received = true;
-    activeRec = null;
+
+    if (activeRec === rec) {
+      activeRec = null;
+    }
+
+    setUI("thinking", "Thinking...", "THINKING");
 
     await processQuestion(transcript);
+
   };
 
   rec.onerror = event => {
+
+    failed = true;
+
     console.error("Microphone:", event.error);
-    activeRec = null;
+
+    if (activeRec === rec) {
+      activeRec = null;
+    }
 
     const messages = {
       "not-allowed": "MIC PERMISSION DENIED",
+      "service-not-allowed": "MIC BLOCKED",
       "no-speech": "NO SPEECH DETECTED",
       "audio-capture": "MIC NOT FOUND",
-      "network": "MIC NETWORK ERROR"
+      "network": "MIC NETWORK ERROR",
+      "aborted": "MIC CANCELLED"
     };
 
-    setUI("", "Tap to Talk",
-      messages[event.error] || "MIC ERROR");
+    if (event.error !== "aborted") {
+      setUI(
+        "",
+        "Tap to Talk",
+        messages[event.error] || "MIC ERROR"
+      );
+    }
+
   };
 
   rec.onend = () => {
-    if (activeRec === rec) activeRec = null;
 
-    if (!received && !busy) {
+    if (activeRec === rec) {
+      activeRec = null;
+    }
+
+    if (!received && !failed && !busy) {
       setUI("", "Tap to Talk", "READY");
     }
+
   };
 
   try {
+
     rec.start();
+
+    setUI("listening", "Listening...", "STARTING MIC");
+
   } catch (error) {
-    activeRec = null;
-    console.error(error);
+
+    console.error("Recognition start:", error);
+
+    if (activeRec === rec) {
+      activeRec = null;
+    }
+
     setUI("", "Tap to Talk", "MIC START ERROR");
+
   }
 }
 
-// Orb button
+// ===================================
+// BUTTON EVENTS
+// ===================================
+
 orb.addEventListener("click", startListening);
 
-// Tap to Talk pill
 pill.addEventListener("click", startListening);
 
-// Text input
+// ===================================
+// TEXT INPUT
+// ===================================
+
 textForm.addEventListener("submit", async event => {
+
   event.preventDefault();
 
   const question = textInput.value.trim();
+
   if (!question || busy) return;
 
   textInput.value = "";
+
   await processQuestion(question);
+
 });
 
+// ===================================
+// INITIALIZATION
+// ===================================
+
 setUI("", "Tap to Talk", "READY");
+
+console.log("HOMEWING INITIALIZED");
+console.log(
+  "Speech recognition:",
+  SpeechRecognition ? "SUPPORTED" : "NOT SUPPORTED"
+);
+
 </script>
+
 </body>
 </html>
