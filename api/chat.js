@@ -1,127 +1,82 @@
-export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
 
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Only POST requests are allowed." });
+function startListening() {
+  if (busy) return;
+
+  if (!SpeechRecognition) {
+    setUI("", "Tap to Talk", "MIC NOT SUPPORTED");
+    return;
   }
 
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-  if (!apiKey) {
-    return res.status(200).json({
-      reply: "API key is missing from Vercel.",
-      action: "surprised"
-    });
-  }
+  if (activeRec) return;
 
-  const prompt = req.body?.prompt;
-  if (typeof prompt !== "string" || !prompt.trim()) {
-    return res.status(200).json({
-      reply: "Please ask me a question!",
-      action: "happy"
-    });
-  }
+  unlockAudio();
 
-  const systemInstruction = `
-You are Homewing, a friendly physical AI companion robot made for a school science fair.
+  const rec = new SpeechRecognition();
+  activeRec = rec;
 
-Your priorities:
-- Give accurate, clear answers in 1 to 2 short spoken sentences.
-- Use simple, natural spoken words. Never use math symbols like $, ^, *, or /.
-- Answer the actual question directly without unnecessary introductions.
-- If you are unsure, be honest.
+  rec.lang = "en-US";
+  rec.continuous = false;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
 
-Return valid JSON only:
-{
-  "reply": "Your spoken response",
-  "action": "happy"
-}
+  let finalText = "";
+  let gotResult = false;
 
-Allowed actions: happy, surprised, spin, nod, dance
-`;
+  rec.onstart = () => {
+    setUI("listening", "Listening...", "LISTENING - SPEAK NOW");
+  };
 
-  const models = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
-  const allowedActions = ["happy", "surprised", "spin", "nod", "dance"];
-  let lastStatus = 500;
-  let lastMessage = "Server busy";
+  rec.onresult = event => {
+    let interim = "";
 
-  for (const model of models) {
-    const controller = new AbortController();
-    // 4.5s per model so both attempts fit inside Vercel's 10s limit
-    const timeout = setTimeout(() => controller.abort(), 4500);
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
 
-    try {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemInstruction }]
-            },
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: prompt.trim() }]
-              }
-            ],
-            generationConfig: {
-              responseMimeType: "application/json",
-              temperature: 0.4,
-              maxOutputTokens: 350
-            }
-          })
-        }
-      );
-
-      const data = await response.json().catch(() => ({}));
-      clearTimeout(timeout);
-
-      if (!response.ok) {
-        lastStatus = response.status;
-        lastMessage = data.error?.message || `HTTP ${response.status}`;
-        continue;
+      if (event.results[i].isFinal) {
+        finalText += transcript + " ";
+        gotResult = true;
+      } else {
+        interim += transcript;
       }
-
-      const rawOutput = data.candidates?.[0]?.content?.parts
-        ?.map((part) => part.text || "")
-        .join("")
-        .trim();
-
-      if (!rawOutput) continue;
-
-      // Clean markdown code fences if Gemini includes them
-      const cleaned = rawOutput
-        .replace(/^```json\s*/i, "")
-        .replace(/```\s*$/i, "")
-        .trim();
-
-      const parsed = JSON.parse(cleaned);
-      if (typeof parsed.reply === "string" && parsed.reply.trim()) {
-        return res.status(200).json({
-          reply: parsed.reply.trim(),
-          action: allowedActions.includes(parsed.action) ? parsed.action : "happy"
-        });
-      }
-    } catch (error) {
-      clearTimeout(timeout);
-      lastMessage = error.name === "AbortError" ? "Timeout" : error.message;
     }
-  }
 
-  if (lastStatus === 429 || /quota|rate|limit/i.test(lastMessage)) {
-    return res.status(200).json({
-      reply: "My brain needs a quick breather! Please wait 30 seconds and ask again.",
-      action: "surprised"
-    });
-  }
+    st.textContent = interim
+      ? "HEARING: " + interim
+      : "LISTENING...";
+  };
 
-  return res.status(200).json({
-    reply: `Connection issue: ${lastMessage}`,
-    action: "surprised"
-  });
+  rec.onerror = event => {
+    console.error("Speech error:", event.error);
+
+    if (activeRec === rec) activeRec = null;
+
+    const errors = {
+      "not-allowed": "MIC PERMISSION DENIED",
+      "service-not-allowed": "MIC BLOCKED",
+      "no-speech": "NO SPEECH DETECTED",
+      "audio-capture": "MIC NOT FOUND",
+      "network": "NETWORK ERROR"
+    };
+
+    setUI("", "Tap to Talk",
+      errors[event.error] || "MIC ERROR: " + event.error);
+  };
+
+  rec.onend = async () => {
+    if (activeRec === rec) activeRec = null;
+
+    if (gotResult && finalText.trim()) {
+      await processQuestion(finalText.trim());
+    } else {
+      setUI("", "Tap to Talk", "NO SPEECH - TRY AGAIN");
+    }
+  };
+
+  try {
+    rec.start();
+  } catch (error) {
+    activeRec = null;
+    console.error(error);
+    setUI("", "Tap to Talk", "MIC START ERROR");
+  }
 }
