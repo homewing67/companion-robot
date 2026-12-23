@@ -73,24 +73,24 @@ body {
 
 .main {
   flex: 1;
-  min-height: 70vh;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-around;
-  gap: 30px;
+  gap: 24px;
+  padding: 16px 0;
 }
 
 .orb-area {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 #orb {
-  width: 160px;
-  height: 160px;
+  width: 155px;
+  height: 155px;
   border-radius: 50%;
   border: none;
   background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124);
@@ -155,8 +155,8 @@ body {
 
 .dpad {
   display: grid;
-  grid-template-columns: repeat(3, 68px);
-  grid-template-rows: repeat(3, 54px);
+  grid-template-columns: repeat(3, 66px);
+  grid-template-rows: repeat(3, 52px);
   gap: 8px;
 }
 
@@ -175,8 +175,34 @@ body {
   color: #050810;
 }
 
-button:disabled {
-  opacity: .6;
+.type-bar {
+  display: flex;
+  gap: 8px;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.type-bar input {
+  flex: 1;
+  background: rgba(15,23,42,.9);
+  border: 1px solid rgba(148,163,184,.3);
+  color: #f8fafc;
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  outline: none;
+}
+
+.type-bar button {
+  background: #38bdf8;
+  color: #050810;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
 }
 
 @keyframes breathe {
@@ -188,37 +214,20 @@ button:disabled {
   from { height: 10px; }
   to { height: 42px; }
 }
-
-@media(max-width:380px) {
-  #orb {
-    width: 135px;
-    height: 135px;
-  }
-
-  .dpad {
-    grid-template-columns: repeat(3, 58px);
-  }
-}
 </style>
 </head>
 
 <body>
-
 <div id="screen">
-
   <div class="header">
     <div>
       <span class="title">HOMEWING</span>
       <span id="status">READY</span>
     </div>
-
-    <button id="connectBtn" class="top-btn" type="button">
-      Connect Bot
-    </button>
+    <button id="connectBtn" class="top-btn" type="button">Connect Bot</button>
   </div>
 
   <div class="main">
-
     <div class="orb-area">
       <button id="orb" type="button" aria-label="Tap to Talk">
         <div class="wave">
@@ -229,27 +238,26 @@ button:disabled {
           <div class="bar"></div>
         </div>
       </button>
-
-      <button id="pill" type="button">
-        Tap to Talk
-      </button>
+      <button id="pill" type="button">Tap to Talk</button>
     </div>
 
     <div class="dpad">
       <div></div>
-      <button class="move" data-cmd="forward">▲</button>
+      <button class="move" type="button" data-cmd="forward">▲</button>
       <div></div>
-
-      <button class="move" data-cmd="left">◀</button>
-      <button class="move" data-cmd="stop">■</button>
-      <button class="move" data-cmd="right">▶</button>
-
+      <button class="move" type="button" data-cmd="left">◀</button>
+      <button class="move" type="button" data-cmd="stop">■</button>
+      <button class="move" type="button" data-cmd="right">▶</button>
       <div></div>
-      <button class="move" data-cmd="backward">▼</button>
+      <button class="move" type="button" data-cmd="backward">▼</button>
       <div></div>
     </div>
-
   </div>
+
+  <form id="textForm" class="type-bar">
+    <input id="textInput" type="text" placeholder="Or type a question..." autocomplete="off">
+    <button type="submit">Ask</button>
+  </form>
 </div>
 
 <script>
@@ -262,6 +270,8 @@ const st = document.getElementById("status");
 const orb = document.getElementById("orb");
 const pill = document.getElementById("pill");
 const cb = document.getElementById("connectBtn");
+const textForm = document.getElementById("textForm");
+const textInput = document.getElementById("textInput");
 
 let bleChar = null;
 let bleDevice = null;
@@ -269,9 +279,7 @@ let activeRec = null;
 let busy = false;
 let voice = null;
 
-const SpeechRecognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 function setUI(mode, buttonText, statusText) {
   orb.className = mode;
@@ -307,9 +315,7 @@ async function connectBot() {
       st.textContent = "BLUETOOTH UNSUPPORTED";
       return;
     }
-
     st.textContent = "SCANNING...";
-
     bleDevice = await navigator.bluetooth.requestDevice({
       filters: [{ name: "CompanionBot" }],
       optionalServices: [SVC]
@@ -329,7 +335,6 @@ async function connectBot() {
     cb.textContent = "Connected ●";
     cb.classList.add("ok");
     st.textContent = "BOT LINKED";
-
   } catch (error) {
     console.error("Bluetooth:", error);
     st.textContent = "BT: " + (error.name || "ERROR");
@@ -431,7 +436,7 @@ async function ask(question) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || `Server error (${response.status})`);
+    throw new Error(data.error || "Server error (" + response.status + ")");
   }
 
   if (!data.reply) {
@@ -440,39 +445,3 @@ async function ask(question) {
 
   return {
     reply: data.reply,
-    action: data.action || "happy"
-  };
-}
-
-async function handleTap(event) {
-  event.preventDefault();
-
-  if (activeRec) {
-    try { activeRec.stop(); } catch (_) {}
-    return;
-  }
-
-  if (busy) return;
-
-  if (!SpeechRecognition) {
-    setUI("", "Unsupported", "NO SPEECH API");
-    return;
-  }
-
-  if (!window.isSecureContext) {
-    setUI("", "HTTPS Required", "USE HTTPS");
-    return;
-  }
-
-  busy = true;
-  unlockAudio();
-
-  const recognition = new SpeechRecognition();
-  let gotResult = false;
-  activeRec = recognition;
-
-  recognition.lang = "en-US";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
