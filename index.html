@@ -474,19 +474,22 @@
       position: fixed;
       top: 18px;
       left: 22px;
+      right: 110px;
+      max-width: 440px;
       z-index: 40;
       padding: 8px 14px;
-      border-radius: 999px;
+      border-radius: 16px;
       font-size: 12px;
       font-weight: 500;
       color: #f1f5f9;
       border: 1px solid rgba(236, 72, 153, 0.45);
-      background: rgba(11, 16, 44, 0.88);
+      background: rgba(11, 16, 44, 0.92);
       backdrop-filter: blur(12px);
       opacity: 0;
       transform: translateY(-6px);
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
+      word-break: break-word;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
   </style>
@@ -632,11 +635,11 @@
       const toastEl     = document.getElementById('toast');
 
       let toastTimer = null;
-      function showToast(msg) {
+      function showToast(msg, ms = 4000) {
         toastEl.textContent = msg;
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
       }
 
       function setMode(mode, popupMsg) {
@@ -772,12 +775,15 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: text, history: state.history.slice(-6) }),
           });
-          if (!res.ok) throw new Error('API offline');
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}: ${data.details || data.error || 'Unknown error'}`);
+          }
           reply = (data.reply || data.text || '').trim();
-          if (!reply) throw new Error('Empty reply');
-        } catch (_) {
-          reply = 'Preview mode active. Deploy api/chat.js on Vercel for live Gemini replies.';
+          if (!reply) throw new Error('Empty reply from Gemini');
+        } catch (err) {
+          reply = 'Error: ' + err.message;
+          showToast(err.message, 8000);
         }
 
         state.history.push({ role: 'model', text: reply });
