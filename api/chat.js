@@ -46,7 +46,8 @@ Allowed actions: happy, surprised, spin, nod, dance
 
   for (const model of models) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 9000);
+    // 4.5s per model so both attempts fit inside Vercel's 10s limit
+    const timeout = setTimeout(() => controller.abort(), 4500);
 
     try {
       const response = await fetch(
@@ -71,7 +72,7 @@ Allowed actions: happy, surprised, spin, nod, dance
             generationConfig: {
               responseMimeType: "application/json",
               temperature: 0.4,
-              maxOutputTokens: 200
+              maxOutputTokens: 350
             }
           })
         }
@@ -86,14 +87,20 @@ Allowed actions: happy, surprised, spin, nod, dance
         continue;
       }
 
-      const output = data.candidates?.[0]?.content?.parts
+      const rawOutput = data.candidates?.[0]?.content?.parts
         ?.map((part) => part.text || "")
         .join("")
         .trim();
 
-      if (!output) continue;
+      if (!rawOutput) continue;
 
-      const parsed = JSON.parse(output);
+      // Clean markdown code fences if Gemini includes them
+      const cleaned = rawOutput
+        .replace(/^```json\s*/i, "")
+        .replace(/```\s*$/i, "")
+        .trim();
+
+      const parsed = JSON.parse(cleaned);
       if (typeof parsed.reply === "string" && parsed.reply.trim()) {
         return res.status(200).json({
           reply: parsed.reply.trim(),
