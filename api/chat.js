@@ -1,5 +1,4 @@
 export default async function handler(req, res) {
-  // CORS headers (helpful if you ever test from another origin)
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -26,7 +25,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Message is required.' });
     }
 
-    // Build conversation contents for Gemini API
     const contents = [];
     for (const item of history.slice(-6)) {
       if (!item || !item.text) continue;
@@ -36,7 +34,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // Ensure the latest user message is included
     const last = contents[contents.length - 1];
     if (!last || last.role !== 'user' || last.parts[0].text !== message) {
       contents.push({ role: 'user', parts: [{ text: message }] });
@@ -60,14 +57,14 @@ export default async function handler(req, res) {
       },
     };
 
-    // Primary + fallback Gemini models
     const models = [
-      'gemini-2.5-flash',
-      'gemini-2.0-flash',
-      'gemini-1.5-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-4-hydrogen',
+      'gemini-2.5-flash-lite',
     ];
 
-    let lastError = null;
+    const errors = [];
 
     for (const model of models) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -82,8 +79,8 @@ export default async function handler(req, res) {
         const data = await apiRes.json().catch(() => ({}));
 
         if (!apiRes.ok) {
-          lastError = data?.error?.message || `HTTP ${apiRes.status} from ${model}`;
-          continue; // Try next fallback model
+          errors.push(`${model}: ${data?.error?.message || `HTTP ${apiRes.status}`}`);
+          continue;
         }
 
         const reply = data?.candidates?.[0]?.content?.parts
@@ -92,19 +89,19 @@ export default async function handler(req, res) {
           .trim();
 
         if (!reply) {
-          lastError = `Empty response from ${model}`;
+          errors.push(`${model}: empty reply`);
           continue;
         }
 
         return res.status(200).json({ reply, model });
       } catch (err) {
-        lastError = err.message;
+        errors.push(`${model}: ${err.message}`);
       }
     }
 
     return res.status(502).json({
       error: 'All Gemini models failed.',
-      details: lastError || 'Unknown error',
+      details: errors.join(' | '),
     });
   } catch (err) {
     return res.status(500).json({
