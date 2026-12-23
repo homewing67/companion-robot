@@ -1,792 +1,897 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#050810">
-<title>Homewing AI Companion</title>
-
-<style>
-* {
-  box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html, body {
-  margin: 0;
-  width: 100%;
-  min-height: 100%;
-  background: #050810;
-  color: #f8fafc;
-  font-family: system-ui, sans-serif;
-}
-
-body {
-  min-height: 100dvh;
-  overflow-x: hidden;
-}
-
-#screen {
-  min-height: 100dvh;
-  background: radial-gradient(circle at 35% 50%, #111d35, #050810 75%);
-  display: flex;
-  flex-direction: column;
-  padding: 16px 20px 24px;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
-
-.title {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 2px;
-  color: #38bdf8;
-}
-
-#status {
-  display: block;
-  font-size: 11px;
-  color: #94a3b8;
-  margin-top: 5px;
-  font-weight: 700;
-}
-
-.top-btn {
-  background: rgba(56,189,248,.15);
-  color: #38bdf8;
-  border: 1px solid rgba(56,189,248,.4);
-  padding: 9px 14px;
-  border-radius: 20px;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.top-btn.ok {
-  background: rgba(16,185,129,.2);
-  color: #34d399;
-}
-
-.main {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-around;
-  gap: 24px;
-  padding: 16px 0;
-}
-
-.orb-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-#orb {
-  width: 155px;
-  height: 155px;
-  border-radius: 50%;
-  border: none;
-  background: radial-gradient(circle at 32% 28%, #60a5fa, #1d4ed8 65%, #091124);
-  box-shadow: 0 0 45px rgba(56,189,248,.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  animation: breathe 3s ease-in-out infinite;
-  touch-action: manipulation;
-}
-
-#orb.listening {
-  background: radial-gradient(circle at 32% 28%, #6ee7b7, #059669 65%, #022c22);
-  box-shadow: 0 0 60px rgba(16,185,129,.8);
-}
-
-#orb.thinking {
-  background: radial-gradient(circle at 32% 28%, #d8b4fe, #7c3aed 65%, #1e1b4b);
-}
-
-#orb.speaking {
-  background: radial-gradient(circle at 32% 28%, #67e8f9, #0284c7 65%, #082f49);
-}
-
-.wave {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  pointer-events: none;
-}
-
-.bar {
-  width: 6px;
-  height: 14px;
-  border-radius: 6px;
-  background: white;
-}
-
-.bar:nth-child(2) { height: 24px; }
-.bar:nth-child(3) { height: 34px; }
-.bar:nth-child(4) { height: 22px; }
-
-#orb.listening .bar,
-#orb.speaking .bar,
-#orb.thinking .bar {
-  animation: wave .4s ease-in-out infinite alternate;
-}
-
-#pill {
-  background: rgba(30,41,59,.9);
-  border: 1px solid rgba(148,163,184,.3);
-  color: #e2e8f0;
-  padding: 12px 24px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 66px);
-  grid-template-rows: repeat(3, 52px);
-  gap: 8px;
-}
-
-.move {
-  background: rgba(15,23,42,.85);
-  color: #cbd5e1;
-  border: 1px solid rgba(148,163,184,.2);
-  border-radius: 16px;
-  font-size: 20px;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.move:active {
-  background: #38bdf8;
-  color: #050810;
-}
-
-.type-bar {
-  display: flex;
-  gap: 8px;
-  max-width: 460px;
-  width: 100%;
-  margin: 0 auto;
-}
-
-.type-bar input {
-  flex: 1;
-  min-width: 0;
-  background: rgba(15,23,42,.9);
-  border: 1px solid rgba(148,163,184,.3);
-  color: #f8fafc;
-  padding: 10px 14px;
-  border-radius: 999px;
-  font-size: 14px;
-  outline: none;
-}
-
-.type-bar button {
-  background: #38bdf8;
-  color: #050810;
-  border: none;
-  padding: 10px 18px;
-  border-radius: 999px;
-  font-weight: 800;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .6;
-  cursor: not-allowed;
-}
-
-@keyframes breathe {
-  0%,100% { transform: scale(1); }
-  50% { transform: scale(1.04); }
-}
-
-@keyframes wave {
-  from { height: 10px; }
-  to { height: 42px; }
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Homewing AI Companion Robot</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0f1724;
+      --panel-elev: #152033;
+      --border: rgba(148, 163, 184, 0.14);
+      --cyan: #22d3ee;
+      --emerald: #34d399;
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(34, 211, 238, 0.11), transparent 42%),
+        radial-gradient(circle at 85% 10%, rgba(52, 211, 153, 0.08), transparent 40%),
+        var(--bg);
+      color: #f1f5f9;
+      min-height: 100dvh;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .glass-card {
+      background: rgba(15, 23, 36, 0.86);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+    .oled-screen {
+      background: #02060c;
+      border: 2px solid #1e293b;
+      box-shadow: inset 0 0 28px rgba(34, 211, 238, 0.14), 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .oled-pixel-grid {
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 6px 6px;
+    }
+    .eye {
+      background: #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.85), 0 0 6px #e0f2fe;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .eye-listening {
+      background: #34d399;
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.9), 0 0 6px #d1fae5;
+      transform: scaleY(1.18) scaleX(0.95);
+    }
+    .eye-thinking {
+      background: #facc15;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      transform: scaleY(0.45) translateY(-4px);
+    }
+    .eye-speaking {
+      background: #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.95);
+      animation: talkPulse 0.38s infinite alternate ease-in-out;
+    }
+    .eye-happy {
+      background: #4ade80;
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.85);
+      height: 16px !important;
+      border-radius: 9999px 9999px 10px 10px !important;
+      transform: translateY(-3px);
+    }
+    .eye-alert {
+      background: #fb7185;
+      box-shadow: 0 0 20px rgba(251, 113, 133, 0.9);
+      transform: scale(1.08);
+    }
+    .eye-sleep {
+      background: #38bdf8;
+      opacity: 0.65;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+      height: 6px !important;
+      border-radius: 999px !important;
+    }
+    .eye-blink { transform: scaleY(0.08) !important; }
+    @keyframes talkPulse {
+      from { transform: scaleY(0.86) scaleX(1.02); }
+      to { transform: scaleY(1.12) scaleX(0.98); }
+    }
+    @keyframes ringPulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.52); opacity: 0; }
+    }
+    .mic-pulse::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid #34d399;
+      animation: ringPulse 1.3s ease-out infinite;
+    }
+    .dpad-btn {
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .dpad-btn:active, .dpad-btn.active {
+      transform: scale(0.93);
+      background-color: rgba(34, 211, 238, 0.22);
+      border-color: rgba(34, 211, 238, 0.75);
+      color: #67e8f9;
+    }
+    .chat-scroll::-webkit-scrollbar { width: 5px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  </style>
 </head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+  <div class="max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
 
-<body>
-
-<div id="screen">
-
-  <div class="header">
-    <div>
-      <span class="title">HOMEWING</span>
-      <span id="status">READY</span>
-    </div>
-
-    <button id="connectBtn" class="top-btn" type="button">
-      Connect Bot
-    </button>
-  </div>
-
-  <div class="main">
-
-    <div class="orb-area">
-
-      <button id="orb" type="button" aria-label="Tap to Talk">
-        <div class="wave">
-          <div class="bar"></div>
-          <div class="bar"></div>
-          <div class="bar"></div>
-          <div class="bar"></div>
-          <div class="bar"></div>
+    <!-- Top Header -->
+    <header class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 flex items-center justify-center text-slate-950 font-bold text-sm shrink-0 shadow-lg shadow-cyan-500/20">
+          HW
         </div>
-      </button>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 truncate">Homewing Companion</h1>
+          <p class="text-[11px] text-slate-400 flex items-center gap-1.5 truncate">
+            <span id="bleDot" class="inline-block w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="bleStatusText">BLE Disconnected</span>
+            <span class="text-slate-600">•</span>
+            <span id="apiModeBadge" class="text-cyan-300/90">API Ready</span>
+          </p>
+        </div>
+      </div>
 
-      <button id="pill" type="button">Tap to Talk</button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="ttsToggleBtn" type="button" title="Toggle speech output"
+          class="px-2.5 py-2 rounded-xl border border-slate-700/80 bg-slate-800/70 hover:bg-slate-700/80 text-xs font-medium text-cyan-300 transition flex items-center gap-1.5">
+          <svg id="ttsIconOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="ttsIconOff" class="w-4 h-4 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span class="hidden sm:inline" id="ttsLabel">Voice On</span>
+        </button>
 
-    </div>
+        <button id="bleConnectBtn" type="button"
+          class="px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold transition shadow-md shadow-cyan-500/20 flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline>
+          </svg>
+          <span id="bleBtnLabel">Connect Bot</span>
+        </button>
 
-    <div class="dpad">
-      <div></div>
-      <button class="move" type="button" data-cmd="forward">▲</button>
-      <div></div>
+        <button id="settingsOpenBtn" type="button" title="Settings & BLE Log"
+          class="p-2 rounded-xl border border-slate-700/80 bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
 
-      <button class="move" type="button" data-cmd="left">◀</button>
-      <button class="move" type="button" data-cmd="stop">■</button>
-      <button class="move" type="button" data-cmd="right">▶</button>
+    <!-- Main Two-Column Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-      <div></div>
-      <button class="move" type="button" data-cmd="backward">▼</button>
-      <div></div>
-    </div>
+      <!-- Left Column: OLED Face + Voice + Chat -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">1.3" OLED Mirror</span>
+            <span id="faceStateBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+              E:IDLE
+            </span>
+          </div>
 
+          <div class="oled-screen oled-pixel-grid rounded-2xl h-36 sm:h-40 relative flex flex-col items-center justify-center overflow-hidden">
+            <div id="eyesWrap" class="flex items-center gap-8 sm:gap-12 transition-transform duration-300">
+              <div id="leftEye" class="eye w-11 h-14 sm:w-14 sm:h-16 rounded-2xl"></div>
+              <div id="rightEye" class="eye w-11 h-14 sm:w-14 sm:h-16 rounded-2xl"></div>
+            </div>
+            <p id="oledCaption" class="font-mono-code text-[11px] text-cyan-300/75 mt-4 tracking-wide">HOMEWING READY</p>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-emotion="IDLE" class="emotion-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 text-slate-300 transition">Idle</button>
+            <button type="button" data-emotion="HAPPY" class="emotion-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 text-emerald-300 transition">Happy</button>
+            <button type="button" data-emotion="THINK" class="emotion-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 text-amber-300 transition">Think</button>
+            <button type="button" data-emotion="ALERT" class="emotion-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 text-rose-300 transition">Alert</button>
+            <button type="button" data-emotion="SLEEP" class="emotion-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 text-sky-300 transition">Sleep</button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Companion Chat</span>
+            <button id="clearChatBtn" type="button" class="text-[11px] text-slate-400 hover:text-slate-200 transition">Clear</button>
+          </div>
+
+          <div id="chatLog" class="chat-scroll h-56 sm:h-64 overflow-y-auto flex flex-col gap-2.5 pr-1"></div>
+
+          <div class="flex flex-col sm:flex-row items-center gap-3 pt-1">
+            <button id="talkBtn" type="button"
+              class="relative w-full sm:w-auto shrink-0 px-5 py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 transition">
+              <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+              <span id="talkBtnLabel">Tap to Talk</span>
+            </button>
+
+            <form id="textForm" class="flex-1 w-full flex items-center gap-2">
+              <input id="textInput" type="text" placeholder="Or type a message to Homewing..."
+                class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700/80 focus:border-cyan-400/70 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500" />
+              <button type="submit"
+                class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-sm font-medium transition shrink-0">
+                Send
+              </button>
+            </form>
+          </div>
+          <p id="voiceHint" class="text-[11px] text-slate-500">Tip: Ask Homewing to move (e.g., "move forward" or "spin left") or just chat.</p>
+        </div>
+      </section>
+
+      <!-- Right Column: D-Pad Motor Control & Live Command Log -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Drive Control</span>
+            <span id="lastMoveBadge" class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              CMD: S
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto w-full py-1">
+            <div></div>
+            <button type="button" data-cmd="F" aria-label="Forward"
+              class="dpad-btn h-16 rounded-2xl bg-slate-800/90 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 text-slate-200 hover:border-cyan-500/50">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+              <span class="text-[10px] font-mono-code text-slate-400">W / F</span>
+            </button>
+            <div></div>
+
+            <button type="button" data-cmd="L" aria-label="Turn Left"
+              class="dpad-btn h-16 rounded-2xl bg-slate-800/90 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 text-slate-200 hover:border-cyan-500/50">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              <span class="text-[10px] font-mono-code text-slate-400">A / L</span>
+            </button>
+
+            <button type="button" data-cmd="S" aria-label="Stop"
+              class="dpad-btn h-16 rounded-2xl bg-rose-500/15 border border-rose-500/40 flex flex-col items-center justify-center gap-0.5 text-rose-300 hover:bg-rose-500/25">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>
+              <span class="text-[10px] font-mono-code">STOP</span>
+            </button>
+
+            <button type="button" data-cmd="R" aria-label="Turn Right"
+              class="dpad-btn h-16 rounded-2xl bg-slate-800/90 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 text-slate-200 hover:border-cyan-500/50">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              <span class="text-[10px] font-mono-code text-slate-400">D / R</span>
+            </button>
+
+            <div></div>
+            <button type="button" data-cmd="B" aria-label="Backward"
+              class="dpad-btn h-16 rounded-2xl bg-slate-800/90 border border-slate-700/80 flex flex-col items-center justify-center gap-0.5 text-slate-200 hover:border-cyan-500/50">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <span class="text-[10px] font-mono-code text-slate-400">S / B</span>
+            </button>
+            <div></div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/90 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Motor Speed (PWM)</span>
+              <span id="speedValue" class="font-mono-code text-cyan-300">200 / 255</span>
+            </div>
+            <input id="speedSlider" type="range" min="100" max="255" step="5" value="200"
+              class="w-full accent-cyan-400 cursor-pointer" />
+          </div>
+          <p class="text-[11px] text-slate-500 text-center">Hold D-pad buttons or use Arrow keys / WASD. Releasing sends <span class="font-mono-code text-slate-300">S</span> (Stop).</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-2.5 flex-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">BLE Packet Log</span>
+            <button id="clearLogBtn" type="button" class="text-[11px] text-slate-400 hover:text-slate-200 transition">Clear</button>
+          </div>
+          <div id="bleLog" class="chat-scroll font-mono-code text-[11px] h-40 overflow-y-auto bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-1 text-slate-400"></div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <form id="textForm" class="type-bar">
-    <input
-      id="textInput"
-      type="text"
-      placeholder="Or type a question..."
-      autocomplete="off"
-    >
-    <button id="askBtn" type="submit">Ask</button>
-  </form>
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="glass-card w-full max-w-md rounded-2xl p-5 flex flex-col gap-4 shadow-2xl border border-slate-700/80">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-slate-100">Homewing Settings</h2>
+        <button id="settingsCloseBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
 
-</div>
+      <div class="flex flex-col gap-3 text-sm">
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-slate-400">Chat API Endpoint (Vercel)</span>
+          <input id="apiEndpointInput" type="text" value="/api/chat"
+            class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono-code text-xs text-slate-100 focus:border-cyan-400 focus:outline-none" />
+        </label>
 
-<script>
-"use strict";
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-slate-400">BLE Device Name Prefix</span>
+          <input id="bleNameInput" type="text" value="CompanionBot"
+            class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 font-mono-code text-xs text-slate-100 focus:border-cyan-400 focus:outline-none" />
+        </label>
 
-// ===================================
-// CONFIGURATION
-// ===================================
+        <div class="flex items-center justify-between py-1">
+          <span class="text-xs text-slate-300">Auto-send voice transcript</span>
+          <input id="autoSendVoiceToggle" type="checkbox" checked class="w-4 h-4 accent-cyan-400" />
+        </div>
 
-const SVC = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-const CHR = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-[11px] font-mono-code text-slate-400 space-y-1">
+          <p class="text-slate-300 font-semibold">ESP32 Nordic UART UUIDs</p>
+          <p>SVC: 6e400001-b5a3-f393-e0a9-e50e24dcca9e</p>
+          <p>RX : 6e400002-b5a3-f393-e0a9-e50e24dcca9e</p>
+          <p>TX : 6e400003-b5a3-f393-e0a9-e50e24dcca9e</p>
+        </div>
+      </div>
 
-// ===================================
-// ELEMENTS
-// ===================================
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="settingsSaveBtn" type="button" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold transition">
+          Save Settings
+        </button>
+      </div>
+    </div>
+  </div>
 
-const st = document.getElementById("status");
-const orb = document.getElementById("orb");
-const pill = document.getElementById("pill");
-const cb = document.getElementById("connectBtn");
-const textForm = document.getElementById("textForm");
-const textInput = document.getElementById("textInput");
-const askBtn = document.getElementById("askBtn");
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastInner" class="px-4 py-2 rounded-xl bg-slate-900/95 border border-slate-700 text-xs text-slate-100 shadow-xl"></div>
+  </div>
 
-// ===================================
-// STATE
-// ===================================
+  <script>
+    (() => {
+      const NUS_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+      const NUS_RX_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+      const NUS_TX_UUID = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 
-let bleChar = null;
-let bleDevice = null;
-let activeRec = null;
-let busy = false;
-let voice = null;
+      const state = {
+        bleDevice: null,
+        rxChar: null,
+        txChar: null,
+        connected: false,
+        ttsEnabled: true,
+        isListening: false,
+        isBusy: false,
+        autoSendVoice: true,
+        apiEndpoint: '/api/chat',
+        bleNamePrefix: 'CompanionBot',
+        speed: 200,
+        face: 'IDLE',
+        history: [],
+        recognition: null,
+        activeMoveCmd: null,
+      };
 
-const SpeechRecognition =
-  window.SpeechRecognition ||
-  window.webkitSpeechRecognition;
+      const el = (id) => document.getElementById(id);
+      const els = {
+        bleDot: el('bleDot'),
+        bleStatusText: el('bleStatusText'),
+        bleBtnLabel: el('bleBtnLabel'),
+        bleConnectBtn: el('bleConnectBtn'),
+        apiModeBadge: el('apiModeBadge'),
+        ttsToggleBtn: el('ttsToggleBtn'),
+        ttsIconOn: el('ttsIconOn'),
+        ttsIconOff: el('ttsIconOff'),
+        ttsLabel: el('ttsLabel'),
+        leftEye: el('leftEye'),
+        rightEye: el('rightEye'),
+        eyesWrap: el('eyesWrap'),
+        oledCaption: el('oledCaption'),
+        faceStateBadge: el('faceStateBadge'),
+        chatLog: el('chatLog'),
+        clearChatBtn: el('clearChatBtn'),
+        talkBtn: el('talkBtn'),
+        talkBtnLabel: el('talkBtnLabel'),
+        textForm: el('textForm'),
+        textInput: el('textInput'),
+        voiceHint: el('voiceHint'),
+        lastMoveBadge: el('lastMoveBadge'),
+        speedSlider: el('speedSlider'),
+        speedValue: el('speedValue'),
+        bleLog: el('bleLog'),
+        clearLogBtn: el('clearLogBtn'),
+        settingsModal: el('settingsModal'),
+        settingsOpenBtn: el('settingsOpenBtn'),
+        settingsCloseBtn: el('settingsCloseBtn'),
+        settingsSaveBtn: el('settingsSaveBtn'),
+        apiEndpointInput: el('apiEndpointInput'),
+        bleNameInput: el('bleNameInput'),
+        autoSendVoiceToggle: el('autoSendVoiceToggle'),
+        toast: el('toast'),
+        toastInner: el('toastInner'),
+      };
 
-// ===================================
-// UI
-// ===================================
+      try {
+        const saved = JSON.parse(localStorage.getItem('homewing_settings') || '{}');
+        if (saved.apiEndpoint) state.apiEndpoint = saved.apiEndpoint;
+        if (saved.bleNamePrefix) state.bleNamePrefix = saved.bleNamePrefix;
+        if (typeof saved.ttsEnabled === 'boolean') state.ttsEnabled = saved.ttsEnabled;
+        if (typeof saved.autoSendVoice === 'boolean') state.autoSendVoice = saved.autoSendVoice;
+        if (typeof saved.speed === 'number') state.speed = saved.speed;
+      } catch (_) {}
 
-function setUI(mode, buttonText, statusText) {
-  orb.className = mode;
-  pill.textContent = buttonText;
-  st.textContent = statusText;
-}
-
-// ===================================
-// TEXT TO SPEECH
-// ===================================
-
-function pickVoice() {
-  if (!window.speechSynthesis) return;
-
-  const voices = speechSynthesis.getVoices();
-
-  voice =
-    voices.find(v =>
-      /google.*english|samantha|aria|jenny/i.test(v.name)
-    ) ||
-    voices.find(v =>
-      v.lang.toLowerCase().startsWith("en")
-    ) ||
-    voices[0] ||
-    null;
-}
-
-if (window.speechSynthesis) {
-  speechSynthesis.onvoiceschanged = pickVoice;
-  pickVoice();
-}
-
-function unlockAudio() {
-  if (!window.speechSynthesis) return;
-
-  try {
-    speechSynthesis.cancel();
-
-    const silent = new SpeechSynthesisUtterance("");
-    silent.volume = 0;
-
-    speechSynthesis.speak(silent);
-  } catch (error) {
-    console.error("Audio unlock:", error);
-  }
-}
-
-function speak(text) {
-  return new Promise(resolve => {
-
-    if (!window.speechSynthesis) {
-      setUI("", "Tap to Talk", "TTS UNSUPPORTED");
-      resolve();
-      return;
-    }
-
-    speechSynthesis.cancel();
-    pickVoice();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-
-    utterance.lang = "en-US";
-    utterance.rate = 1;
-    utterance.pitch = 1.05;
-
-    if (voice) {
-      utterance.voice = voice;
-    }
-
-    let finished = false;
-
-    function finish() {
-      if (finished) return;
-
-      finished = true;
-      clearTimeout(fallbackTimer);
-      resolve();
-    }
-
-    const fallbackTimer = setTimeout(() => {
-      speechSynthesis.cancel();
-      finish();
-    }, Math.max(6000, text.length * 80));
-
-    utterance.onstart = () => {
-      setUI("speaking", "Speaking...", "SPEAKING");
-    };
-
-    utterance.onend = () => {
-      finish();
-    };
-
-    utterance.onerror = error => {
-      console.error("Speech:", error);
-      finish();
-    };
-
-    try {
-      speechSynthesis.speak(utterance);
-    } catch (error) {
-      console.error("TTS:", error);
-      finish();
-    }
-  });
-}
-
-// ===================================
-// BLUETOOTH CONNECTION
-// ===================================
-
-async function connectBot() {
-  try {
-
-    if (!navigator.bluetooth) {
-      st.textContent = "BLUETOOTH UNSUPPORTED";
-      return;
-    }
-
-    st.textContent = "SCANNING...";
-
-    bleDevice = await navigator.bluetooth.requestDevice({
-      filters: [{ name: "CompanionBot" }],
-      optionalServices: [SVC]
-    });
-
-    bleDevice.addEventListener(
-      "gattserverdisconnected",
-      () => {
-        bleChar = null;
-
-        cb.textContent = "Connect Bot";
-        cb.classList.remove("ok");
-
-        st.textContent = "BOT DISCONNECTED";
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toastInner.textContent = msg;
+        els.toast.classList.remove('opacity-0');
+        els.toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100');
+          els.toast.classList.add('opacity-0');
+        }, 2600);
       }
-    );
 
-    const server = await bleDevice.gatt.connect();
-
-    const service = await server.getPrimaryService(SVC);
-
-    bleChar = await service.getCharacteristic(CHR);
-
-    cb.textContent = "Connected ●";
-    cb.classList.add("ok");
-
-    st.textContent = "BOT LINKED";
-
-  } catch (error) {
-    console.error("Bluetooth:", error);
-
-    st.textContent = "BT: " + error.message;
-  }
-}
-
-cb.addEventListener("click", connectBot);
-
-// ===================================
-// SEND ROBOT COMMAND
-// ===================================
-
-async function sendBot(command) {
-
-  if (!bleChar) return;
-
-  try {
-
-    const bytes = new TextEncoder().encode(command);
-
-    if (bleChar.properties.writeWithoutResponse) {
-      await bleChar.writeValueWithoutResponse(bytes);
-    } else {
-      await bleChar.writeValueWithResponse(bytes);
-    }
-
-  } catch (error) {
-    console.error("Bluetooth write:", error);
-    st.textContent = "BT WRITE ERROR";
-  }
-}
-
-// ===================================
-// DIRECTION CONTROLS
-// ===================================
-
-document.querySelectorAll(".move").forEach(button => {
-
-  const command = button.dataset.cmd;
-  let pressed = false;
-
-  button.addEventListener("pointerdown", event => {
-
-    event.preventDefault();
-
-    if (pressed) return;
-
-    pressed = true;
-
-    try {
-      button.setPointerCapture(event.pointerId);
-    } catch (_) {}
-
-    sendBot(command);
-  });
-
-  function release(event) {
-
-    if (!pressed) return;
-
-    event.preventDefault();
-
-    pressed = false;
-
-    if (command !== "stop") {
-      sendBot("stop");
-    }
-  }
-
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  button.addEventListener("lostpointercapture", release);
-});
-
-// ===================================
-// AI API
-// ===================================
-
-async function ask(question) {
-
-  const response = await fetch("/api/chat", {
-    method: "POST",
-
-    headers: {
-      "Content-Type": "application/json"
-    },
-
-    body: JSON.stringify({
-      prompt: question
-    })
-  });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(
-      data.error || "Server error (" + response.status + ")"
-    );
-  }
-
-  if (!data.reply) {
-    throw new Error("Empty reply from /api/chat");
-  }
-
-  return {
-    reply: data.reply,
-    action: data.action || "happy"
-  };
-}
-
-// ===================================
-// PROCESS QUESTION
-// ===================================
-
-async function processQuestion(question) {
-
-  if (busy || !question || !question.trim()) return;
-
-  busy = true;
-  askBtn.disabled = true;
-
-  setUI("thinking", "Thinking...", "THINKING");
-
-  try {
-
-    const data = await ask(question);
-
-    await speak(data.reply);
-
-  } catch (error) {
-
-    console.error("AI:", error);
-
-    setUI("", "Tap to Talk", "AI ERROR");
-
-    console.error(error.message);
-
-  } finally {
-
-    busy = false;
-    askBtn.disabled = false;
-
-    if (!activeRec) {
-      setUI("", "Tap to Talk", "READY");
-    }
-  }
-}
-
-// ===================================
-// MICROPHONE / SPEECH RECOGNITION
-// ===================================
-
-function startListening() {
-
-  if (busy) return;
-
-  if (!SpeechRecognition) {
-
-    setUI("", "Tap to Talk", "MIC NOT SUPPORTED");
-
-    console.error(
-      "SpeechRecognition is not supported by this browser."
-    );
-
-    return;
-  }
-
-  if (activeRec) {
-
-    try {
-      activeRec.stop();
-    } catch (_) {}
-
-    return;
-  }
-
-  unlockAudio();
-
-  const rec = new SpeechRecognition();
-
-  activeRec = rec;
-
-  rec.lang = "en-US";
-  rec.continuous = false;
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
-
-  let received = false;
-  let failed = false;
-
-  rec.onstart = () => {
-
-    setUI("listening", "Listening...", "LISTENING");
-
-  };
-
-  rec.onresult = async event => {
-
-    const transcript =
-      event.results[0][0].transcript.trim();
-
-    if (!transcript || received) return;
-
-    received = true;
-
-    if (activeRec === rec) {
-      activeRec = null;
-    }
-
-    setUI("thinking", "Thinking...", "THINKING");
-
-    await processQuestion(transcript);
-
-  };
-
-  rec.onerror = event => {
-
-    failed = true;
-
-    console.error("Microphone:", event.error);
-
-    if (activeRec === rec) {
-      activeRec = null;
-    }
-
-    const messages = {
-      "not-allowed": "MIC PERMISSION DENIED",
-      "service-not-allowed": "MIC BLOCKED",
-      "no-speech": "NO SPEECH DETECTED",
-      "audio-capture": "MIC NOT FOUND",
-      "network": "MIC NETWORK ERROR",
-      "aborted": "MIC CANCELLED"
-    };
-
-    if (event.error !== "aborted") {
-      setUI(
-        "",
-        "Tap to Talk",
-        messages[event.error] || "MIC ERROR"
-      );
-    }
-
-  };
-
-  rec.onend = () => {
-
-    if (activeRec === rec) {
-      activeRec = null;
-    }
-
-    if (!received && !failed && !busy) {
-      setUI("", "Tap to Talk", "READY");
-    }
-
-  };
-
-  try {
-
-    rec.start();
-
-    setUI("listening", "Listening...", "STARTING MIC");
-
-  } catch (error) {
-
-    console.error("Recognition start:", error);
-
-    if (activeRec === rec) {
-      activeRec = null;
-    }
-
-    setUI("", "Tap to Talk", "MIC START ERROR");
-
-  }
-}
-
-// ===================================
-// BUTTON EVENTS
-// ===================================
-
-orb.addEventListener("click", startListening);
-
-pill.addEventListener("click", startListening);
-
-// ===================================
-// TEXT INPUT
-// ===================================
-
-textForm.addEventListener("submit", async event => {
-
-  event.preventDefault();
-
-  const question = textInput.value.trim();
-
-  if (!question || busy) return;
-
-  textInput.value = "";
-
-  await processQuestion(question);
-
-});
-
-// ===================================
-// INITIALIZATION
-// ===================================
-
-setUI("", "Tap to Talk", "READY");
-
-console.log("HOMEWING INITIALIZED");
-console.log(
-  "Speech recognition:",
-  SpeechRecognition ? "SUPPORTED" : "NOT SUPPORTED"
-);
-
-</script>
-
+      function addLog(direction, text) {
+        const row = document.createElement('div');
+        const ts = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const color = direction === 'TX' ? 'text-cyan-300' : direction === 'RX' ? 'text-emerald-300' : 'text-amber-300';
+        row.innerHTML = `<span class="text-slate-600">[${ts}]</span> <span class="${color} font-semibold">${direction}</span> <span class="text-slate-300"></span>`;
+        row.lastChild.textContent = text;
+        els.bleLog.appendChild(row);
+        while (els.bleLog.children.length > 60) els.bleLog.removeChild(els.bleLog.firstChild);
+        els.bleLog.scrollTop = els.bleLog.scrollHeight;
+      }
+
+      function setFace(mode, caption) {
+        state.face = mode;
+        const classMap = {
+          IDLE: '',
+          LISTEN: 'eye-listening',
+          THINK: 'eye-thinking',
+          SPEAK: 'eye-speaking',
+          HAPPY: 'eye-happy',
+          ALERT: 'eye-alert',
+          SLEEP: 'eye-sleep',
+        };
+        const cls = classMap[mode] || '';
+        [els.leftEye, els.rightEye].forEach((eye) => {
+          eye.className = 'eye w-11 h-14 sm:w-14 sm:h-16 rounded-2xl' + (cls ? ' ' + cls : '');
+        });
+        els.faceStateBadge.textContent = `E:${mode}`;
+        els.oledCaption.textContent = caption || `HOMEWING • ${mode}`;
+      }
+
+      setInterval(() => {
+        if (state.face === 'IDLE' || state.face === 'HAPPY') {
+          els.leftEye.classList.add('eye-blink');
+          els.rightEye.classList.add('eye-blink');
+          setTimeout(() => {
+            els.leftEye.classList.remove('eye-blink');
+            els.rightEye.classList.remove('eye-blink');
+          }, 140);
+        }
+      }, 4200);
+
+      function updateBleUI() {
+        if (state.connected) {
+          els.bleDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          els.bleStatusText.textContent = state.bleDevice?.name || state.bleNamePrefix;
+          els.bleBtnLabel.textContent = 'Disconnect';
+          els.bleConnectBtn.className = 'px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5';
+        } else {
+          els.bleDot.className = 'inline-block w-2 h-2 rounded-full bg-slate-500';
+          els.bleStatusText.textContent = 'BLE Disconnected';
+          els.bleBtnLabel.textContent = 'Connect Bot';
+          els.bleConnectBtn.className = 'px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold transition shadow-md shadow-cyan-500/20 flex items-center gap-1.5';
+        }
+      }
+
+      function updateTtsUI() {
+        els.ttsIconOn.classList.toggle('hidden', !state.ttsEnabled);
+        els.ttsIconOff.classList.toggle('hidden', state.ttsEnabled);
+        els.ttsLabel.textContent = state.ttsEnabled ? 'Voice On' : 'Muted';
+      }
+
+      async function sendBLE(command) {
+        const clean = String(command).trim();
+        if (!clean) return;
+        if (!state.connected || !state.rxChar) {
+          addLog('SIM', clean);
+          return;
+        }
+        try {
+          const encoder = new TextEncoder();
+          await state.rxChar.writeValue(encoder.encode(clean + '\n'));
+          addLog('TX', clean);
+        } catch (err) {
+          addLog('SYS', 'BLE write error: ' + err.message);
+          showToast('BLE send failed');
+        }
+      }
+
+      async function toggleBLE() {
+        if (state.connected && state.bleDevice?.gatt?.connected) {
+          state.bleDevice.gatt.disconnect();
+          return;
+        }
+        if (!navigator.bluetooth) {
+          showToast('Web Bluetooth not supported here (use Chrome on Android/Desktop).');
+          addLog('SYS', 'navigator.bluetooth unavailable — running in preview mode.');
+          return;
+        }
+        try {
+          els.bleStatusText.textContent = 'Scanning...';
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ namePrefix: state.bleNamePrefix }],
+            optionalServices: [NUS_SERVICE_UUID],
+          });
+          state.bleDevice = device;
+          device.addEventListener('gattserverdisconnected', () => {
+            state.connected = false;
+            state.rxChar = null;
+            state.txChar = null;
+            updateBleUI();
+            addLog('SYS', 'Bot disconnected.');
+            showToast('Homewing disconnected');
+          });
+
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(NUS_SERVICE_UUID);
+          state.rxChar = await service.getCharacteristic(NUS_RX_UUID);
+          try {
+            state.txChar = await service.getCharacteristic(NUS_TX_UUID);
+            await state.txChar.startNotifications();
+            state.txChar.addEventListener('characteristicvaluechanged', (ev) => {
+              const text = new TextDecoder().decode(ev.target.value).trim();
+              if (text) addLog('RX', text);
+            });
+          } catch (_) {}
+
+          state.connected = true;
+          updateBleUI();
+          addLog('SYS', `Connected to ${device.name || 'CompanionBot'}`);
+          showToast('Connected to ' + (device.name || 'Homewing'));
+          await sendBLE(`V:${state.speed}`);
+          await sendBLE('E:HAPPY');
+          setFace('HAPPY', 'CONNECTED!');
+          setTimeout(() => setFace('IDLE', 'HOMEWING READY'), 1400);
+        } catch (err) {
+          updateBleUI();
+          if (err.name !== 'NotFoundError') {
+            addLog('SYS', 'BLE error: ' + err.message);
+            showToast('Could not connect: ' + err.message);
+          }
+        }
+      }
+
+      function addChatMessage(role, text, meta) {
+        const wrap = document.createElement('div');
+        const isUser = role === 'user';
+        wrap.className = `flex flex-col ${isUser ? 'items-end' : 'items-start'}`;
+        const bubble = document.createElement('div');
+        bubble.className = isUser
+          ? 'max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2 text-sm bg-cyan-500/20 border border-cyan-400/30 text-cyan-50'
+          : 'max-w-[85%] rounded-2xl rounded-tl-sm px-3.5 py-2 text-sm bg-slate-800/90 border border-slate-700/70 text-slate-100';
+        bubble.textContent = text;
+        wrap.appendChild(bubble);
+        if (meta) {
+          const tag = document.createElement('span');
+          tag.className = 'text-[10px] text-slate-500 mt-0.5 px-1 font-mono-code';
+          tag.textContent = meta;
+          wrap.appendChild(tag);
+        }
+        els.chatLog.appendChild(wrap);
+        els.chatLog.scrollTop = els.chatLog.scrollHeight;
+      }
+
+      function speakText(text) {
+        if (!state.ttsEnabled || !('speechSynthesis' in window)) {
+          setTimeout(() => setFace('IDLE', 'HOMEWING READY'), 1100);
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.rate = 1.04;
+          utter.pitch = 1.08;
+          utter.onstart = () => {
+            setFace('SPEAK', 'SPEAKING...');
+            sendBLE('E:SPEAK');
+          };
+          utter.onend = () => {
+            setFace('IDLE', 'HOMEWING READY');
+            sendBLE('E:IDLE');
+          };
+          utter.onerror = () => setFace('IDLE', 'HOMEWING READY');
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          setFace('IDLE', 'HOMEWING READY');
+        }
+      }
+
+      function detectQuickCommand(text) {
+        const t = text.toLowerCase();
+        if (/\b(move forward|go forward|drive forward|forward)\b/.test(t)) return { cmd: 'F', label: 'FORWARD' };
+        if (/\b(move back|go back|reverse|backward|back up)\b/.test(t)) return { cmd: 'B', label: 'BACKWARD' };
+        if (/\b(turn left|go left|spin left|left)\b/.test(t)) return { cmd: 'L', label: 'LEFT' };
+        if (/\b(turn right|go right|spin right|right)\b/.test(t)) return { cmd: 'R', label: 'RIGHT' };
+        if (/\b(stop|halt|freeze)\b/.test(t)) return { cmd: 'S', label: 'STOP' };
+        return null;
+      }
+
+      function buildDemoReply(prompt) {
+        const lower = prompt.toLowerCase();
+        if (lower.includes('hello') || lower.includes('hi')) {
+          return "Hey! I'm Homewing. Right now I'm in preview mode—deploy api/chat.js on Vercel to hook me up to Gemini.";
+        }
+        if (lower.includes('status') || lower.includes('battery')) {
+          return `My OLED is synced, speed is set to ${state.speed} out of 255, and Bluetooth is ${state.connected ? 'connected' : 'in simulation mode'}.`;
+        }
+        return `Got it: "${prompt}". Once /api/chat is live on Vercel, I'll answer this using Gemini and mirror my mood on the 1.3" OLED.`;
+      }
+
+      async function sendToAssistant(rawText) {
+        const text = rawText.trim();
+        if (!text || state.isBusy) return;
+        state.isBusy = true;
+
+        addChatMessage('user', text);
+        state.history.push({ role: 'user', text });
+
+        const quick = detectQuickCommand(text);
+        if (quick) {
+          triggerMove(quick.cmd);
+          if (quick.cmd !== 'S') setTimeout(() => triggerMove('S'), 900);
+          const reply = `Moving ${quick.label.toLowerCase()}.`;
+          addChatMessage('bot', reply, `CMD:${quick.cmd}`);
+          state.history.push({ role: 'model', text: reply });
+          speakText(reply);
+          state.isBusy = false;
+          return;
+        }
+
+        setFace('THINK', 'THINKING...');
+        await sendBLE('E:THINK');
+
+        let reply = '';
+        let emotion = 'HAPPY';
+        let meta = '';
+
+        try {
+          const res = await fetch(state.apiEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, history: state.history.slice(-8) }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          reply = (data.reply || data.text || '').trim();
+          if (!reply) throw new Error('Empty reply');
+          if (data.emotion) emotion = String(data.emotion).toUpperCase();
+          meta = data.model ? `${data.model}` : 'Gemini API';
+          els.apiModeBadge.textContent = 'Gemini Live';
+          els.apiModeBadge.className = 'text-emerald-300';
+        } catch (err) {
+          reply = buildDemoReply(text);
+          meta = 'Preview Mode (/api/chat offline)';
+          els.apiModeBadge.textContent = 'Preview Mode';
+          els.apiModeBadge.className = 'text-amber-300';
+          addLog('SYS', `API fallback (${err.message})`);
+        }
+
+        addChatMessage('bot', reply, meta);
+        state.history.push({ role: 'model', text: reply });
+        setFace(emotion, emotion);
+        await sendBLE(`E:${emotion}`);
+        speakText(reply);
+        state.isBusy = false;
+      }
+
+      function initVoiceRecognition() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          els.voiceHint.textContent = 'Voice recognition is unavailable in this browser—use the text box or Chrome on Android/Desktop.';
+          return;
+        }
+        const rec = new SR();
+        rec.lang = 'en-US';
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = () => {
+          state.isListening = true;
+          els.talkBtn.classList.add('mic-pulse');
+          els.talkBtnLabel.textContent = 'Listening...';
+          setFace('LISTEN', 'LISTENING...');
+          sendBLE('E:LISTEN');
+        };
+        rec.onresult = (event) => {
+          let transcript = '';
+          let isFinal = false;
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+            if (event.results[i].isFinal) isFinal = true;
+          }
+          els.textInput.value = transcript;
+          if (isFinal && state.autoSendVoice && transcript.trim()) {
+            const toSend = transcript.trim();
+            els.textInput.value = '';
+            sendToAssistant(toSend);
+          }
+        };
+        rec.onerror = (event) => {
+          if (event.error !== 'no-speech') showToast('Mic error: ' + event.error);
+          stopListeningUI();
+        };
+        rec.onend = () => stopListeningUI();
+        state.recognition = rec;
+      }
+
+      function stopListeningUI() {
+        state.isListening = false;
+        els.talkBtn.classList.remove('mic-pulse');
+        els.talkBtnLabel.textContent = 'Tap to Talk';
+        if (state.face === 'LISTEN') {
+          setFace('IDLE', 'HOMEWING READY');
+          sendBLE('E:IDLE');
+        }
+      }
+
+      function toggleTalk() {
+        if (!state.recognition) {
+          showToast('Speech recognition not supported here—try typing below.');
+          els.textInput.focus();
+          return;
+        }
+        if (state.isListening) {
+          state.recognition.stop();
+        } else {
+          try {
+            window.speechSynthesis?.cancel();
+            state.recognition.start();
+          } catch (_) {
+            showToast('Mic is busy—tap again.');
+          }
+        }
+      }
+
+      function triggerMove(cmd) {
+        if (state.activeMoveCmd === cmd && cmd !== 'S') return;
+        state.activeMoveCmd = cmd;
+        els.lastMoveBadge.textContent = `CMD: ${cmd}`;
+        document.querySelectorAll('.dpad-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.cmd === cmd && cmd !== 'S');
+        });
+        if (cmd === 'L') els.eyesWrap.style.transform = 'translateX(-16px)';
+        else if (cmd === 'R') els.eyesWrap.style.transform = 'translateX(16px)';
+        else if (cmd === 'F') els.eyesWrap.style.transform = 'translateY(-6px)';
+        else if (cmd === 'B') els.eyesWrap.style.transform = 'translateY(6px)';
+        else els.eyesWrap.style.transform = 'translate(0, 0)';
+        sendBLE(cmd);
+      }
+
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const cmd = btn.dataset.cmd;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          triggerMove(cmd);
+        });
+        if (cmd !== 'S') {
+          const release = () => {
+            if (state.activeMoveCmd === cmd) triggerMove('S');
+          };
+          btn.addEventListener('pointerup', release);
+          btn.addEventListener('pointerleave', release);
+          btn.addEventListener('pointercancel', release);
+        }
+      });
+
+      const keyMap = {
+        ArrowUp: 'F', w: 'F', W: 'F',
+        ArrowDown: 'B', s: 'B', S: 'B',
+        ArrowLeft: 'L', a: 'L', A: 'L',
+        ArrowRight: 'R', d: 'R', D: 'R',
+        ' ': 'S',
+      };
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === els.textInput || !els.settingsModal.classList.contains('hidden')) return;
+        const cmd = keyMap[e.key];
+        if (!cmd) return;
+        e.preventDefault();
+        triggerMove(cmd);
+      });
+      window.addEventListener('keyup', (e) => {
+        const cmd = keyMap[e.key];
+        if (!cmd || cmd === 'S') return;
+        if (state.activeMoveCmd === cmd) triggerMove('S');
+      });
+
+      document.querySelectorAll('.emotion-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const emo = btn.dataset.emotion;
+          setFace(emo, emo === 'IDLE' ? 'HOMEWING READY' : emo);
+          sendBLE(`E:${emo}`);
+        });
+      });
+
+      els.speedSlider.value = state.speed;
+      els.speedValue.textContent = `${state.speed} / 255`;
+      let speedTimer = null;
+      els.speedSlider.addEventListener('input', () => {
+        state.speed = Number(els.speedSlider.value);
+        els.speedValue.textContent = `${state.speed} / 255`;
+        clearTimeout(speedTimer);
+        speedTimer = setTimeout(() => sendBLE(`V:${state.speed}`), 150);
+      });
+
+      els.bleConnectBtn.addEventListener('click', toggleBLE);
+      els.ttsToggleBtn.addEventListener('click', () => {
+        state.ttsEnabled = !state.ttsEnabled;
+        if (!state.ttsEnabled) window.speechSynthesis?.cancel();
+        updateTtsUI();
+        savePrefs();
+      });
+      els.talkBtn.addEventListener('click', toggleTalk);
+      els.textForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = els.textInput.value.trim();
+        if (!val) return;
+        els.textInput.value = '';
+        sendToAssistant(val);
+      });
+      els.clearChatBtn.addEventListener('click', () => {
+        els.chatLog.innerHTML = '';
+        state.history = [];
+        addChatMessage('bot', 'Chat cleared. Tap to Talk or send a command.', 'Ready');
+      });
+      els.clearLogBtn.addEventListener('click', () => {
+        els.bleLog.innerHTML = '';
+        addLog('SYS', 'Log cleared');
+      });
+
+      function savePrefs() {
+        try {
+          localStorage.setItem('homewing_settings', JSON.stringify({
+            apiEndpoint: state.apiEndpoint,
+            bleNamePrefix: state.bleNamePrefix,
+            ttsEnabled: state.ttsEnabled,
+            autoSendVoice: state.autoSendVoice,
+            speed: state.speed,
+          }));
+        } catch (_) {}
+      }
+      els.settingsOpenBtn.addEventListener('click', () => {
+        els.apiEndpointInput.value = state.apiEndpoint;
+        els.bleNameInput.value = state.bleNamePrefix;
+        els.autoSendVoiceToggle.checked = state.autoSendVoice;
+        els.settingsModal.classList.remove('hidden');
+        els.settingsModal.classList.add('flex');
+      });
+      function closeSettings() {
+        els.settingsModal.classList.add('hidden');
+        els.settingsModal.classList.remove('flex');
+      }
+      els.settingsCloseBtn.addEventListener('click', closeSettings);
+      els.settingsModal.addEventListener('click', (e) => {
+        if (e.target === els.settingsModal) closeSettings();
+      });
+      els.settingsSaveBtn.addEventListener('click', () => {
+        state.apiEndpoint = els.apiEndpointInput.value.trim() || '/api/chat';
+        state.bleNamePrefix = els.bleNameInput.value.trim() || 'CompanionBot';
+        state.autoSendVoice = els.autoSendVoiceToggle.checked;
+        savePrefs();
+        closeSettings();
+        showToast('Settings saved');
+      });
+
+      updateBleUI();
+      updateTtsUI();
+      initVoiceRecognition();
+      addChatMessage('bot', 'Hi! I am Homewing. Connect CompanionBot via Bluetooth, tap to talk, or use the D-pad to drive.', 'Ready');
+      addLog('SYS', 'Homewing UI initialized (NUS BLE ready)');
+    })();
+  </script>
 </body>
 </html>
